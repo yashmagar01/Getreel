@@ -34,10 +34,13 @@ export default function CapsuleClient() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-6">
-        <div className="text-center space-y-3">
-          <p className="text-3xl">&#128533;</p>
-          <p className="text-sm text-[#71717a]">{error}</p>
+      <div className="min-h-screen flex items-center justify-center px-6" role="alert">
+        <div className="text-center space-y-3 max-w-sm">
+          <p className="text-base font-bold text-[var(--text-primary)]">Could not load capsule</p>
+          <p className="text-sm text-[var(--text-secondary)]">{error}</p>
+          <a href="/" className="inline-flex items-center justify-center min-h-[44px] px-4 text-sm font-semibold text-[var(--brand-solid)] hover:underline">
+            Back to GetReel
+          </a>
         </div>
       </div>
     );
@@ -45,8 +48,9 @@ export default function CapsuleClient() {
 
   if (!capsule) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-6">
-        <div className="w-6 h-6 border-2 border-[#4A90D9] border-t-transparent rounded-full spinner" />
+      <div className="min-h-screen flex items-center justify-center px-6" role="status" aria-live="polite">
+        <div className="w-6 h-6 border-2 border-[var(--brand-solid)] border-t-transparent rounded-full spinner" aria-hidden="true" />
+        <span className="sr-only">Loading capsule...</span>
       </div>
     );
   }
@@ -54,7 +58,7 @@ export default function CapsuleClient() {
   return (
     <div className="max-w-4xl mx-auto px-6 py-16 space-y-10">
       <div>
-        <div className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#52525b] mb-2">
+        <div className="text-[11px] font-bold tracking-[0.2em] uppercase text-[var(--text-muted)] mb-2">
           Shared Capsule
         </div>
         <h1 className="text-2xl md:text-4xl font-light text-balance">
@@ -64,27 +68,27 @@ export default function CapsuleClient() {
 
       {capsule.promised_link && (
         <div className="max-w-lg">
-          <div className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#52525b] mb-2">
+          <div className="text-[11px] font-bold tracking-[0.2em] uppercase text-[var(--text-muted)] mb-2">
             Promised Link
           </div>
           <PromisedLinkCTA link={capsule.promised_link} />
         </div>
       )}
 
-      <section className="space-y-6 pt-4 border-t border-white/[0.06]">
+      <section className="space-y-6 pt-4 border-t border-[var(--border-subtle)]">
         <div className="flex items-center gap-4">
-          <div className="h-px flex-1 bg-white/[0.04]" />
-          <h2 className="text-[10px] font-bold tracking-[0.2em] uppercase text-[#52525b]">
+          <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+          <h2 className="text-[11px] font-bold tracking-[0.2em] uppercase text-[var(--text-muted)]">
             Roadmap
           </h2>
-          <div className="h-px flex-1 bg-white/[0.04]" />
+          <div className="h-px flex-1 bg-[var(--border-subtle)]" />
         </div>
         <RoadmapDisplay roadmap={capsule.roadmap_markdown} blocks={capsule.blocks} />
       </section>
 
-      <footer className="text-center pt-8 border-t border-white/[0.04]">
-        <a href="/" className="text-xs text-[#52525b] hover:text-[#71717a] transition-colors">
-          Decode your own reel &rarr;
+      <footer className="text-center pt-8 border-t border-[var(--border-subtle)]">
+        <a href="/" className="inline-flex items-center min-h-[44px] text-xs text-[var(--text-muted)] hover:text-[var(--brand-solid)] transition-colors">
+          Decode your own reel
         </a>
       </footer>
     </div>

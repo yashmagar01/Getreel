@@ -56,7 +56,7 @@ export default function Home() {
   const [reportTab, setReportTab] = useState("Overview");
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // ── URL → platform + metadata preflight ──
+  // URL to platform and metadata preflight
   const onUrl = useCallback((v: string) => {
     setUrl(v); setError("");
     const p = detectPlatform(v);
@@ -116,7 +116,6 @@ export default function Home() {
     setTimeout(() => window.URL.revokeObjectURL(u), 4000);
   }
 
-  // ── Download ──
   async function onDownload() {
     const t = url.trim();
     if (!t || !platform) { setError("Paste an Instagram Reel or YouTube URL to get started."); return; }
@@ -187,7 +186,6 @@ export default function Home() {
     finally { setBusy(false); }
   }
 
-  // ── Find Resources (Flow B) ──
   async function onAnalyze() {
     const t = url.trim();
     if (!t) return;
@@ -232,18 +230,13 @@ export default function Home() {
   const summary = stripMd(result?.roadmap).slice(0, 320);
   const counts = { resources: resources.length };
   const ytDur = ytMeta?.duration ? formatDuration(ytMeta.duration) : null;
-  const igName = (igMeta?.username || "techwithyash").replace(/^@/, "");
-  const igTitle = igMeta?.title || (igLoading ? "Loading preview..." : "5 AI Tools You Must Try in 2025!");
-  const ytTitle = ytMeta?.title || (ytLoading ? "Loading preview..." : "Build a Modern Website with React.js in 10 Minutes");
-  const ytChannel = ytMeta?.uploader || "CodeWithHarry";
+  const igName = igMeta?.username ? igMeta.username.replace(/^@/, "") : null;
+  const igTitle = igMeta?.title || (igLoading ? "Loading preview..." : "Instagram Reel");
+  const ytTitle = ytMeta?.title || (ytLoading ? "Loading preview..." : "YouTube Video");
+  const ytChannel = ytMeta?.uploader || null;
 
   return (
     <main className="min-h-screen relative overflow-x-clip pb-24">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[480px] overflow-hidden" aria-hidden>
-        <motion.div animate={{ y: [0, -20, 0] }} transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }} className="absolute -top-24 -left-24 w-96 h-96 rounded-full opacity-25 blur-3xl" style={{ background: "#3B82F6" }} />
-        <motion.div animate={{ y: [0, 20, 0] }} transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }} className="absolute -top-16 right-[-6rem] w-96 h-96 rounded-full opacity-20 blur-3xl" style={{ background: "#1D4ED8" }} />
-      </div>
-
       <div className="relative max-w-xl mx-auto px-5">
         <Header />
 
@@ -262,7 +255,7 @@ export default function Home() {
                 {stage === "idle" && (
                   <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.08, ease: EASE }}
                     className="text-[var(--text-secondary)] text-[15px] leading-relaxed max-w-md mx-auto mt-4">
-                    Fast Instagram & YouTube downloader. Need hidden resources too? Find Resources runs the full AI breakdown — Instagram only.
+                    Fast Instagram & YouTube downloader. Need hidden resources too? Find Resources runs the full AI breakdown (Instagram only).
                   </motion.p>
                 )}
               </div>
@@ -281,10 +274,10 @@ export default function Home() {
                   <motion.div key="preview-expand" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.25, ease: EASE }} className="w-full flex flex-col gap-3.5">
                     <DetectionBanner platform={platform} />
                     {platform === "instagram" ? (
-                      <IgPreview title={igTitle} creator={igName} thumb={igMeta?.thumbnail_url} duration={igDuration ? formatDuration(igDuration) : "0:27"} tags={tagsFrom(igMeta?.title || "")} views={igMeta?.view_count ? formatViews(igMeta.view_count) : null} uploadAge="2 days ago" />
+                      <IgPreview title={igTitle} creator={igName} thumb={igMeta?.thumbnail_url} duration={igDuration ? formatDuration(igDuration) : null} tags={tagsFrom(igMeta?.title || "")} views={igMeta?.view_count ? formatViews(igMeta.view_count) : null} />
                     ) : (
                       <>
-                        <YtPreview title={ytTitle} channel={ytChannel} thumb={ytMeta?.thumbnail} duration={ytDur} meta={ytMeta?.view_count ? `${formatViews(ytMeta.view_count)} · 1 month ago` : "1 month ago"} views={null} />
+                        <YtPreview title={ytTitle} channel={ytChannel} thumb={ytMeta?.thumbnail} duration={ytDur} meta={ytMeta?.view_count ? formatViews(ytMeta.view_count) || "" : ytLoading ? "Fetching details..." : "Ready to download"} views={null} />
                         <YtOptions quality={ytQuality} onQuality={(q) => { if (q === "thumb") downloadThumb(); else setYtQuality(q); }} />
                       </>
                     )}
@@ -329,25 +322,25 @@ export default function Home() {
               </div>
               {platform === "youtube" ? (
                 <>
-                  <DownloadedCard title={ytTitle} thumb={ytMeta?.thumbnail} wide meta={`${ytSize ? formatMB(ytSize) + " · " : "156 MB · "}1080p · ${ytDur || "10:24"}`} />
+                  <DownloadedCard title={ytTitle} thumb={ytMeta?.thumbnail} wide meta={[ytSize ? formatMB(ytSize) : null, "1080p", ytDur].filter(Boolean).join(" · ")} />
                   <GradientButton onClick={() => { if (ytBlob) { const a = document.createElement("a"); a.href = ytBlob; a.download = ytFile; a.click(); } else onDownload(); }} label="Download MP4">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
                     Download .mp4
                   </GradientButton>
                   <div className="grid grid-cols-2 gap-2.5">
-                    <button onClick={downloadMp3} disabled={busy} className="bg-white rounded-[20px] border border-black/[0.07] shadow-[0_12px_32px_rgba(20,20,40,0.07)] !rounded-2xl px-3 py-3 text-[13px] font-bold flex items-center justify-center gap-1.5 gr-press min-h-[48px]">🎵 Download .mp3</button>
-                    <button onClick={downloadThumb} className="bg-white rounded-[20px] border border-black/[0.07] shadow-[0_12px_32px_rgba(20,20,40,0.07)] !rounded-2xl px-3 py-3 text-[13px] font-bold flex items-center justify-center gap-1.5 gr-press min-h-[48px]">🖼️ Download thumbnail</button>
+                    <button type="button" onClick={downloadMp3} disabled={busy} className="bg-white rounded-[20px] border border-black/[0.07] shadow-[0_12px_32px_rgba(20,20,40,0.07)] !rounded-2xl px-3 py-3 text-[13px] font-bold flex items-center justify-center gap-1.5 gr-press min-h-[48px]">Download .mp3</button>
+                    <button type="button" onClick={downloadThumb} className="bg-white rounded-[20px] border border-black/[0.07] shadow-[0_12px_32px_rgba(20,20,40,0.07)] !rounded-2xl px-3 py-3 text-[13px] font-bold flex items-center justify-center gap-1.5 gr-press min-h-[48px]">Download thumbnail</button>
                   </div>
                   <div className="bg-white rounded-[20px] border border-black/[0.07] shadow-[0_12px_32px_rgba(20,20,40,0.07)] p-4 space-y-1">
                     {[
-                      { icon: "🎬", l: "MP4 Video", r: `${ytSize ? formatMB(ytSize) : "156 MB"} · 1080p`, fn: () => { if (ytBlob) { const a = document.createElement("a"); a.href = ytBlob; a.download = ytFile; a.click(); } } },
-                      { icon: "🎧", l: "MP3 Audio", r: `${mp3Size ? formatMB(mp3Size) : "28 MB"} · 320 kbps`, fn: downloadMp3 },
-                      { icon: "🖼️", l: "Thumbnail", r: `${thumbSize ? formatMB(thumbSize) : "1.2 MB"} · JPG`, fn: downloadThumb },
+                      { icon: "🎬", l: "MP4 Video", r: [ytSize ? formatMB(ytSize) : null, "1080p"].filter(Boolean).join(" · "), fn: () => { if (ytBlob) { const a = document.createElement("a"); a.href = ytBlob; a.download = ytFile; a.click(); } } },
+                      { icon: "🎧", l: "MP3 Audio", r: [mp3Size ? formatMB(mp3Size) : null, "320 kbps"].filter(Boolean).join(" · "), fn: downloadMp3 },
+                      { icon: "🖼️", l: "Thumbnail", r: [thumbSize ? formatMB(thumbSize) : null, "JPG"].filter(Boolean).join(" · "), fn: downloadThumb },
                     ].map((row) => (
                       <div key={row.l} className="flex items-center gap-3 py-2.5 border-b border-black/5 last:border-0">
                         <span className="text-lg" aria-hidden>{row.icon}</span>
                         <span className="flex-1 min-w-0"><span className="block text-[13px] font-bold">{row.l}</span><span className="block text-xs text-[var(--text-muted)]">{row.r}</span></span>
-                        <button onClick={row.fn} aria-label={`Download ${row.l}`} className="w-10 h-10 rounded-full flex items-center justify-center text-[#2563EB] hover:bg-blue-50 min-w-[44px] min-h-[44px]">
+                        <button type="button" onClick={row.fn} aria-label={`Download ${row.l}`} className="w-10 h-10 rounded-full flex items-center justify-center text-[#2563EB] hover:bg-blue-50 min-w-[44px] min-h-[44px]">
                           <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
                         </button>
                       </div>
@@ -357,11 +350,11 @@ export default function Home() {
                       <p className="text-xs text-[var(--text-secondary)] leading-relaxed"><span className="font-bold">Tip</span><br />You can also download YouTube Shorts and playlists using the same link.</p>
                     </div>
                   </div>
-                  <button onClick={reset} className="text-[13px] font-semibold text-[var(--text-muted)] hover:text-[var(--brand-solid)] py-3 min-h-[44px]">Decode another →</button>
+                  <button type="button" onClick={reset} className="text-[13px] font-semibold text-[var(--text-muted)] hover:text-[var(--brand-solid)] py-3 min-h-[44px]">Decode another →</button>
                 </>
               ) : (
                 <>
-                  <DownloadedCard title={dlTitle} meta={`${ytSize ? "" : "14.2 MB · "}1080×1920 · ${igDuration ? formatDuration(igDuration) : "00:27"}`} thumb={dlThumb} />
+                  <DownloadedCard title={dlTitle} meta={["1080×1920", igDuration ? formatDuration(igDuration) : null].filter(Boolean).join(" · ")} thumb={dlThumb} />
                   <GradientButton onClick={() => { if (token) { const a = document.createElement("a"); a.href = getDownloadUrl(token); a.setAttribute("download", ""); a.click(); } }} label="Download MP4">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
                     Download .mp4
@@ -384,7 +377,7 @@ export default function Home() {
           {stage === "analyzing" && (
             <motion.div key="analyzing" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.35, ease: EASE }} className="pt-8 flex flex-col gap-5">
               <div className="text-center">
-                <p className="font-extrabold text-lg flex items-center justify-center gap-1.5">✨ {aiIdx < 3 ? "Analyzing Reel..." : "Finding hidden resources..."}</p>
+                <p className="font-extrabold text-lg flex items-center justify-center gap-1.5">{aiIdx < 3 ? "Analyzing Reel..." : "Finding hidden resources..."}</p>
                 <p className="text-[13px] text-[var(--text-muted)] mt-1">{aiIdx < 3 ? "Running AI analysis to find hidden resources." : "This may take 1–2 minutes. You can keep this tab open."}</p>
               </div>
               <AnalysisLiveCards active={aiIdx} progress={aiPct} />
@@ -397,7 +390,7 @@ export default function Home() {
           {/* ── REPORT ── */}
           {stage === "report" && result && (
             <motion.div key="report" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35, ease: EASE }} className="pt-6 flex flex-col gap-4">
-              <button onClick={reset} className="self-start text-[13px] font-semibold text-[var(--text-secondary)] hover:text-[var(--brand-solid)] min-h-[44px]">← Decode another</button>
+              <button type="button" onClick={reset} className="self-start text-[13px] font-semibold text-[var(--text-secondary)] hover:text-[var(--brand-solid)] min-h-[44px]">← Decode another</button>
               <ReportTabs tab={reportTab} onTab={setReportTab} counts={counts} />
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={reportTab} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -14 }} transition={{ duration: 0.2 }}>
@@ -407,23 +400,25 @@ export default function Home() {
                         <div className="shrink-0 w-[88px] aspect-[9/16] rounded-xl overflow-hidden bg-[var(--bg-elevated)]">
                           {dlThumb || igMeta?.thumbnail_url ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={dlThumb || igMeta?.thumbnail_url || ""} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                            <img src={dlThumb || igMeta?.thumbnail_url || ""} alt="" width={88} height={156} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                           ) : null}
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-[15px] font-bold leading-snug line-clamp-3">{result.concept?.topic || dlTitle}</p>
-                          <p className="text-[13px] text-[var(--text-secondary)] mt-1">@{igName}</p>
-                          <div className="flex flex-wrap gap-1.5 mt-2">
-                            {(result.concept?.key_concepts || ["Tutorial", "AI Tools"]).slice(0, 3).map((t) => (
-                              <span key={t} className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)]">{t}</span>
-                            ))}
-                          </div>
-                          <p className="text-xs text-[var(--text-muted)] mt-2">14.2 MB · 00:27</p>
+                          {igName && <p className="text-[13px] text-[var(--text-secondary)] mt-1">@{igName}</p>}
+                          {(result.concept?.key_concepts?.length ?? 0) > 0 && (
+                            <div className="flex flex-wrap gap-1.5 mt-2">
+                              {result.concept!.key_concepts!.slice(0, 3).map((t) => (
+                                <span key={t} className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-[var(--bg-elevated)] text-[var(--text-secondary)]">{t}</span>
+                              ))}
+                            </div>
+                          )}
+                          {igDuration && <p className="text-xs text-[var(--text-muted)] mt-2">{formatDuration(igDuration)}</p>}
                         </div>
                       </div>
                       <div className="bg-white rounded-[20px] border border-black/[0.07] shadow-[0_12px_32px_rgba(20,20,40,0.07)] p-4">
-                        <p className="text-sm font-bold flex items-center gap-1.5">📄 Quick Summary</p>
-                        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed mt-2">{summary || "The creator introduces popular AI tools for productivity, content creation and coding."}</p>
+                        <p className="text-sm font-bold flex items-center gap-1.5">Quick Summary</p>
+                        <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed mt-2">{summary || "Summary unavailable for this reel."}</p>
                       </div>
                     </div>
                   )}
@@ -468,7 +463,7 @@ export default function Home() {
         </AnimatePresence>
 
         <footer className="w-full py-10 mt-10 text-center border-t border-black/5">
-          <p className="text-xs text-[var(--text-muted)] tracking-wide">GetReel &mdash; No follows. No comments. No waiting.</p>
+          <p className="text-xs text-[var(--text-muted)] tracking-wide">GetReel: No follows. No comments. No waiting.</p>
         </footer>
       </div>
     </main>

@@ -39,25 +39,19 @@ export function formatMB(b?: number | null): string | null {
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-// ── Header ────────────────────────────────────────────────────────────────
 export function Header() {
   return (
     <header className="w-full max-w-xl mx-auto flex items-center justify-between px-1 pt-6">
       <div className="flex items-center gap-2">
-        <span className="w-7 h-7 rounded-[8px] flex items-center justify-center text-white" style={{ background: "var(--brand-gradient)" }} aria-hidden>
+        <span className="w-7 h-7 rounded-[8px] flex items-center justify-center text-white" style={{ background: "var(--brand-gradient)" }} aria-hidden="true">
           <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16" />
           </svg>
         </span>
         <span className="font-bold text-[17px] tracking-tight">
-          <span className="text-black">Get</span><span style={{ color: "var(--brand-solid)" }}>Reel</span>
+          <span className="text-black">Get</span><span style={{ color: "var(--brand-solid)" }}> Reel</span>
         </span>
       </div>
-      <span className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--text-secondary)]" aria-hidden>
-        <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-        </svg>
-      </span>
     </header>
   );
 }
@@ -65,8 +59,8 @@ export function Header() {
 export function TopBadge({ text }: { text: string }) {
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[var(--brand-border)] text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--brand-solid)] shadow-[var(--shadow-sm)]">
-      <span className="text-[11px]" aria-hidden>⚡</span>{text}
+      className="inline-flex items-center px-3 py-1.5 rounded-full bg-white border border-[var(--brand-border)] text-[10px] font-bold tracking-[0.14em] uppercase text-[var(--brand-solid)] shadow-[var(--shadow-sm)]">
+      {text}
     </motion.div>
   );
 }
@@ -84,7 +78,6 @@ export function Hero({ sub }: { sub: string }) {
   );
 }
 
-// ── SmartInput ────────────────────────────────────────────────────────────
 const ROTATING = ["Paste Instagram Reel...", "Paste YouTube Short...", "Paste YouTube Video...", "We'll handle the rest."];
 
 export function SmartInput({ value, onChange, onSubmit, loading, platform, sweepKey, error }: {
@@ -102,7 +95,7 @@ export function SmartInput({ value, onChange, onSubmit, loading, platform, sweep
     <div className="w-full">
       <motion.form onSubmit={(e) => { e.preventDefault(); onSubmit(); }}
         initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: EASE }}
-        className={`bg-white rounded-[18px] border border-[rgba(255,77,141,0.35)] shadow-[0_8px_28px_rgba(255,77,141,0.14)] focus-within:border-[rgba(255,77,141,0.6)] transition-colors gr-input-glow flex items-center gap-2 pl-4 pr-2 py-2 ${sweepKey > 0 ? "gr-sweep" : ""}`}
+        className={`bg-white rounded-[18px] border border-[var(--brand-border)] shadow-[0_8px_28px_rgba(37,99,235,0.14)] focus-within:border-[var(--brand-solid)] transition-colors gr-input-glow flex items-center gap-2 pl-4 pr-2 py-2 ${sweepKey > 0 ? "gr-sweep" : ""}`}
         style={{ borderRadius: 18 }}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.span key={platform ?? "none"} initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }} transition={{ duration: 0.18 }} className="shrink-0" aria-hidden>
@@ -130,8 +123,10 @@ export function SmartInput({ value, onChange, onSubmit, loading, platform, sweep
         </div>
         {value ? (
           <button type="button" onClick={() => onChange("")} aria-label="Clear input"
-            className="shrink-0 w-7 h-7 rounded-full bg-[var(--bg-elevated)] text-[var(--text-muted)] flex items-center justify-center hover:text-[var(--text-primary)] min-w-[28px]">
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            className="shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+            <span className="w-7 h-7 rounded-full bg-[var(--bg-elevated)] flex items-center justify-center">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true"><path strokeLinecap="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            </span>
           </button>
         ) : (
           <button type="button" onClick={async () => { try { onChange(await navigator.clipboard.readText()); } catch {} }}
@@ -143,7 +138,6 @@ export function SmartInput({ value, onChange, onSubmit, loading, platform, sweep
   );
 }
 
-// ── Platform cards / badges ───────────────────────────────────────────────
 export function PlatformCards() {
   const items = [
     { id: "ig", label: "Instagram", sub: "Reels & Posts", ring: "#E1306C", icon: (
@@ -179,7 +173,7 @@ export function DetectionBanner({ platform }: { platform: Exclude<Platform, null
       <span className="flex-1 min-w-0">
         <span className="block text-[13px] font-bold" style={{ color: ig ? "#15803D" : "#B91C1C" }}>
           {ig ? "Instagram Reel detected" : "YouTube Video detected"}</span>
-        <span className="block text-xs" style={{ color: ig ? "#16A34A" : "#DC2626" }}>
+        <span className="block text-xs" style={{ color: ig ? "#15803D" : "#B91C1C" }}>
           {ig ? "Hidden resources may be available." : "Fast download ready."}</span>
       </span>
       <span className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ background: ig ? "#22C55E" : "#FECACA" }} aria-hidden>
@@ -189,12 +183,11 @@ export function DetectionBanner({ platform }: { platform: Exclude<Platform, null
   );
 }
 
-// ── Buttons ───────────────────────────────────────────────────────────────
 export function GradientButton({ children, onClick, loading, className = "", shimmer = false, label }: {
   children: React.ReactNode; onClick?: () => void; loading?: boolean; className?: string; shimmer?: boolean; label?: string;
 }) {
   return (
-    <motion.button whileTap={{ scale: 0.97 }} transition={{ duration: 0.12 }}
+    <motion.button type="button" whileTap={{ scale: 0.97 }} transition={{ duration: 0.12 }}
       onClick={onClick} disabled={loading} aria-label={label}
       className={`group w-full min-h-[48px] rounded-full text-white text-[15px] font-bold flex items-center justify-center gap-2 hover:opacity-[0.92] disabled:opacity-60 ${shimmer ? "gr-cta-shimmer" : ""} ${className}`}
       style={shimmer ? undefined : { background: "var(--brand-gradient)", boxShadow: "var(--shadow-brand)" }}>
@@ -204,13 +197,12 @@ export function GradientButton({ children, onClick, loading, className = "", shi
   );
 }
 
-// ── Preview cards ─────────────────────────────────────────────────────────
 function Thumb({ src, alt, ratio = "aspect-[9/16]", badge }: { src?: string | null; alt: string; ratio?: string; badge?: string }) {
   return (
     <div className={`relative shrink-0 w-[104px] ${ratio} rounded-xl overflow-hidden bg-[var(--bg-elevated)] border border-black/5`} aria-hidden={!(src)}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={alt} className="w-full h-full object-cover" loading="eager" referrerPolicy="no-referrer" crossOrigin="anonymous" />
+        <img src={src} alt={alt} width={104} height={185} className="w-full h-full object-cover" loading="eager" referrerPolicy="no-referrer" crossOrigin="anonymous" />
       ) : (
         <div className="w-full h-full flex items-center justify-center text-white text-2xl font-extrabold" style={{ background: "var(--brand-gradient)" }}>{alt.charAt(0) || "G"}</div>
       )}
@@ -219,20 +211,25 @@ function Thumb({ src, alt, ratio = "aspect-[9/16]", badge }: { src?: string | nu
   );
 }
 
-export function IgPreview({ title, creator, thumb, duration, tags, views, uploadAge }: {
-  title: string; creator: string; thumb?: string | null; duration?: string | null; tags: string[]; views?: string | null; uploadAge?: string;
+export function IgPreview({ title, creator, thumb, duration, tags, views, uploadAge, verified = false }: {
+  title: string; creator?: string | null; thumb?: string | null; duration?: string | null; tags: string[]; views?: string | null; uploadAge?: string | null; verified?: boolean;
 }) {
+  const metaLine = [views, uploadAge].filter(Boolean).join(" · ");
   return (
     <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: EASE }} className="bg-white rounded-[20px] border border-black/[0.07] shadow-[0_12px_32px_rgba(20,20,40,0.07)] p-4 flex gap-3.5">
       <Thumb src={thumb} alt={title} badge={duration ?? undefined} />
       <div className="flex-1 min-w-0">
         <p className="text-[15px] font-bold leading-snug line-clamp-2">{title}</p>
-        <p className="text-[13px] text-[var(--text-secondary)] mt-1.5 flex items-center gap-1 truncate">
-          <span className="w-5 h-5 rounded-full bg-[var(--bg-elevated)] inline-flex items-center justify-center text-[10px] shrink-0" aria-hidden>👤</span>
-          <span className="truncate">@{creator}</span>
-          <svg className="w-3.5 h-3.5 text-[#1D9BF0] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-label="Verified"><path d="M12 2l2.4 2.4 3.3-.5.9 3.2 3 1.5-1.4 3.1 1.4 3.1-3 1.5-.9 3.2-3.3-.5L12 21.9l-2.4-2.4-3.3.5-.9-3.2-3-1.5L3.8 12 2.4 8.9l3-1.5.9-3.2 3.3.5z" /><path fill="#fff" d="M10.6 14.6l-3-3 1.4-1.4 1.6 1.6 4.4-4.4 1.4 1.4z" /></svg>
-        </p>
-        <p className="text-xs text-[var(--text-muted)] mt-1">{views ? views : "12.4M views"} · {uploadAge || "2 days ago"}</p>
+        {creator && (
+          <p className="text-[13px] text-[var(--text-secondary)] mt-1.5 flex items-center gap-1 truncate">
+            <span className="w-5 h-5 rounded-full bg-[var(--bg-elevated)] inline-flex items-center justify-center text-[10px] shrink-0" aria-hidden="true">👤</span>
+            <span className="truncate">@{creator}</span>
+            {verified && (
+              <svg className="w-3.5 h-3.5 text-[#1D9BF0] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-label="Verified"><path d="M12 2l2.4 2.4 3.3-.5.9 3.2 3 1.5-1.4 3.1 1.4 3.1-3 1.5-.9 3.2-3.3-.5L12 21.9l-2.4-2.4-3.3.5-.9-3.2-3-1.5L3.8 12 2.4 8.9l3-1.5.9-3.2 3.3.5z" /><path fill="#fff" d="M10.6 14.6l-3-3 1.4-1.4 1.6 1.6 4.4-4.4 1.4 1.4z" /></svg>
+            )}
+          </p>
+        )}
+        {metaLine && <p className="text-xs text-[var(--text-muted)] mt-1">{metaLine}</p>}
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-2.5">
             {tags.slice(0, 3).map((t) => (
@@ -246,22 +243,22 @@ export function IgPreview({ title, creator, thumb, duration, tags, views, upload
 }
 
 export function YtPreview({ title, channel, thumb, duration, meta, views }: {
-  title: string; channel: string; thumb?: string | null; duration?: string | null; meta: string; views?: string | null;
+  title: string; channel?: string | null; thumb?: string | null; duration?: string | null; meta: string; views?: string | null;
 }) {
   return (
     <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: EASE }} className="bg-white rounded-[20px] border border-black/[0.07] shadow-[0_12px_32px_rgba(20,20,40,0.07)] p-3.5">
       <div className="relative rounded-xl overflow-hidden bg-black aspect-video">
         {thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumb} alt={title} className="w-full h-full object-cover" loading="eager" referrerPolicy="no-referrer" />
+          <img src={thumb} alt={title} width={576} height={324} className="w-full h-full object-cover" loading="eager" referrerPolicy="no-referrer" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-white font-extrabold p-6 text-center" style={{ background: "var(--brand-gradient)" }}>{title}</div>
         )}
         {duration && <span className="absolute bottom-2 right-2 text-[11px] font-bold text-white bg-black/75 px-1.5 py-0.5 rounded-md tabular-nums">{duration}</span>}
       </div>
       <p className="text-[15px] font-bold leading-snug mt-3 line-clamp-2">{title}</p>
-      <p className="text-[13px] text-[var(--text-secondary)] mt-1 truncate">{channel}</p>
-      <p className="text-xs text-[var(--text-muted)] mt-0.5">{views ? `${views} · ` : ""}{meta}</p>
+      {channel && <p className="text-[13px] text-[var(--text-secondary)] mt-1 truncate">{channel}</p>}
+      {(views || meta) && <p className="text-xs text-[var(--text-muted)] mt-0.5">{views ? `${views}${meta ? ` · ${meta}` : ""}` : meta}</p>}
     </motion.div>
   );
 }
@@ -294,7 +291,6 @@ export function YtOptions({ quality, onQuality }: { quality: string; onQuality: 
   );
 }
 
-// ── Downloading ───────────────────────────────────────────────────────────
 const DL_STEPS = [
   { label: "Validating", icon: "🔗" },
   { label: "Downloading", icon: "☁️" },
@@ -346,7 +342,6 @@ export function DownloadProgress({ title, meta, thumb, progress, wide = false }:
   );
 }
 
-// ── Success + confetti ────────────────────────────────────────────────────
 export function Confetti({ n = 14 }: { n?: number }) {
   const parts = useMemo(() => Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2;
@@ -388,7 +383,6 @@ export function DownloadedCard({ title, meta, thumb, wide = false }: { title: st
   );
 }
 
-// ── AI journey ────────────────────────────────────────────────────────────
 export const AI_STEPS = [
   { key: "prepare", title: "Preparing", desc: "Extracting audio and frames..." },
   { key: "transcript", title: "Transcript", desc: "Converting speech to text..." },
@@ -469,7 +463,7 @@ export function AnalysisLiveCards({ active, progress }: { active: number; progre
               className={`rounded-2xl border p-2.5 flex flex-col items-center text-center gap-1.5 ${done ? "bg-[#F0FDF4] border-[#BBF7D0]" : cur ? "bg-white border-[var(--brand-border)]" : "bg-white border-black/5"}`}>
               <span className="text-xl" aria-hidden>{c.icon}</span>
               <span className="text-[10px] font-bold leading-tight">{c.label}</span>
-              <span className={`text-[9px] font-semibold ${done ? "text-[#16A34A]" : cur ? "text-[var(--brand-solid)]" : "text-[var(--text-muted)]"}`}>
+              <span className={`text-[9px] font-semibold ${done ? "text-[#15803D]" : cur ? "text-[var(--brand-solid)]" : "text-[var(--text-muted)]"}`}>
                 {done ? "Complete" : cur ? "Processing..." : "Pending"}</span>
             </motion.div>
           );
@@ -486,17 +480,20 @@ export function AnalysisLiveCards({ active, progress }: { active: number; progre
   );
 }
 
-// ── Report ────────────────────────────────────────────────────────────────
 export const REPORT_TABS = ["Overview", "Resources", "Transcript", "Tools", "Breakdown"] as const;
 
 export function ReportTabs({ tab, onTab, counts }: { tab: string; onTab: (t: string) => void; counts: Record<string, number> }) {
   return (
     <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1" role="tablist" aria-label="Analysis results">
-      {REPORT_TABS.map((t) => {
+      {REPORT_TABS.map((t, idx) => {
         const active = tab === t;
         return (
-          <button key={t} role="tab" aria-selected={active} onClick={() => onTab(t)}
-            className={`relative shrink-0 px-4 py-2 rounded-full text-[13px] font-bold min-h-[36px] transition-colors ${active ? "text-white" : "text-[var(--text-secondary)] bg-white border border-black/5"}`}>
+          <button key={t} type="button" role="tab" aria-selected={active} onClick={() => onTab(t)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") onTab(REPORT_TABS[(idx + 1) % REPORT_TABS.length]);
+              else if (e.key === "ArrowLeft") onTab(REPORT_TABS[(idx - 1 + REPORT_TABS.length) % REPORT_TABS.length]);
+            }}
+            className={`relative shrink-0 px-4 py-2 rounded-full text-[13px] font-bold min-h-[44px] transition-colors ${active ? "text-white" : "text-[var(--text-secondary)] bg-white border border-black/5"}`}>
             {active && (
               <motion.span layoutId="report-tab" transition={{ duration: 0.2 }} className="absolute inset-0 rounded-full" style={{ background: "var(--brand-gradient)", boxShadow: "var(--shadow-brand)" }} />
             )}
@@ -537,8 +534,8 @@ export function ResourceList({ resources }: { resources: Resource[] }) {
             </span>
             {r.url && (
               <a href={r.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${r.name}`}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-[#2563EB] hover:bg-blue-50 shrink-0 min-w-[36px] min-h-[36px]">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                className="w-11 h-11 rounded-full flex items-center justify-center text-[#2563EB] hover:bg-blue-50 shrink-0 min-w-[44px] min-h-[44px]">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
               </a>
             )}
           </motion.div>

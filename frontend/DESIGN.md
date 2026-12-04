@@ -178,7 +178,7 @@ kills all animation. Never swap components without `AnimatePresence`.
 `idle → preview → downloading → success` (both) `→ analyzing → report` (IG only).
 `AnimatePresence mode="wait"` around all; error returns to `preview`/`success`
 with message. Sticky mobile Download pill on `preview`; sticky % pill on
-`downloading`. Footer verbatim: "GetReel &mdash; No follows. No comments. No waiting."
+`downloading`. Footer verbatim: "GetReel: No follows. No comments. No waiting."
 
 ## 11. AI step mapping (UI-only; backend SSE untouched)
 

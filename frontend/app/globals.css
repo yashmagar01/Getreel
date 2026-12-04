@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* ── GetReel mockup tokens ─────────────────────────────────────────────── */
+/* GetReel design tokens */
 :root {
   --bg-primary:   #F8F7FB;
   --bg-secondary: #FFFFFF;
@@ -15,12 +15,12 @@
 
   --text-primary:     #14141F;
   --text-secondary:   #55556A;
-  --text-tertiary:    #76768A;
-  --text-muted:       #9CA3AF;
+  --text-tertiary:    #66667A;
+  --text-muted:       #64647A;
   --text-placeholder: #B9B9C7;
 
-  /* ponytail: single gradient source — mockup #3B82F6 → #1D4ED8 */
-  --brand-gradient: linear-gradient(135deg, #3B82F6, #1D4ED8);
+  /* Single brand gradient (#2563EB -> #1D4ED8 ensures >=4.5:1 white text contrast) */
+  --brand-gradient: linear-gradient(135deg, #2563EB, #1D4ED8);
   --brand-solid:    #2563EB;
   --brand-dim:      rgba(37, 99, 235, 0.08);
   --brand-border:   rgba(37, 99, 235, 0.28);
@@ -48,7 +48,7 @@
   --shadow-brand: 0 6px 20px rgba(37, 99, 235, 0.32);
 }
 
-/* ── Base ──────────────────────────────────────────────────────────────── */
+/* Base */
 @layer base {
   *, *::before, *::after { box-sizing: border-box; }
   html, body { overflow-x: hidden; overflow-x: clip; } /* ponytail: never allow horizontal page scroll — extensions/adblockers inject wide nodes; internal scrollers (tabs, transcript) unaffected */
@@ -64,13 +64,28 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 9999px; }
   button, a { min-height: 0; }
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  :disabled, [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
   :focus-visible { outline: 2px solid var(--brand-solid); outline-offset: 2px; border-radius: 8px; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
 }
 
-/* ── Utilities & mockup motion ─────────────────────────────────────────── */
+/* Utilities and motion */
 @layer utilities {
   .animate-in { animation: gr-enter 0.35s ease both; }
   .fade-in { --gr-o: 0; }
