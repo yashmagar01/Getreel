@@ -49,6 +49,7 @@ export default function Player() {
           thumb={item.thumb ? wsrv(item.thumb) : undefined}
           localUri={item.localUri}
           mediaKind={item.mediaKind}
+          platform={item.platform}
           url={item.url}
           duration={item.duration}
           list={list}
@@ -65,6 +66,7 @@ function LoadedPlayer({
   thumb,
   localUri,
   mediaKind,
+  platform,
   url,
   duration,
   list,
@@ -75,6 +77,7 @@ function LoadedPlayer({
   thumb?: string;
   localUri?: string;
   mediaKind?: MediaKind;
+  platform?: "youtube" | "instagram";
   url: string;
   duration?: number | null;
   list: ReturnType<typeof useApp.getState>["history"];
@@ -137,7 +140,7 @@ function LoadedPlayer({
                   return;
                 }
                 try {
-                  await saveToGallery(localUri);
+                  await saveToGallery(localUri, platform);
                   Alert.alert("Saved to Gallery", "Added to your phone's Movies / Gallery.");
                 } catch (e) {
                   Alert.alert("Gallery export failed", e instanceof Error ? e.message : "Permission denied.");

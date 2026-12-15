@@ -22,18 +22,23 @@ export type StreamResult = {
   partial: boolean;
 };
 
-/** Gallery save shared by video + photo + thumbnail paths. */
-export async function saveToGallery(uri: string) {
+/** Gallery save shared by video + photo + thumbnail paths, organized under Getreel/yt or Getreel/insta. */
+export async function saveToGallery(uri: string, platform?: "youtube" | "instagram") {
   const MediaLibrary = getMediaLibrary();
   const { status } = await MediaLibrary.requestPermissionsAsync(true);
   if (status !== "granted") throw new Error("Gallery permission denied");
+  const albumName = platform === "instagram" ? "Getreel/insta" : "Getreel/yt";
+  try {
+    const album = await (MediaLibrary as any).createAlbumAsync(albumName, undefined, false, uri);
+    if (album) {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      return album;
+    }
+  } catch {}
   const asset = await MediaLibrary.createAssetAsync(uri);
-  const isVideo = /\.(mp4|mov|mkv|webm)$/i.test(uri);
-  if (!isVideo) {
-    try {
-      await MediaLibrary.createAlbumAsync("Getreel", asset, false);
-    } catch {}
-  }
+  try {
+    await MediaLibrary.createAlbumAsync(albumName, asset, false);
+  } catch {}
   await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   return asset;
 }
@@ -116,6 +121,7 @@ async function streamPostToDisk(
   endpoint: string,
   payload: object,
   fallbackFilename: string,
+  subfolder: "yt" | "insta",
   onProgress?: (p: DownloadProgress) => void,
   signal?: AbortSignal
 ): Promise<StreamResult> {
@@ -154,7 +160,7 @@ async function streamPostToDisk(
 
   if (!res.body) throw new Error("Streaming unsupported on this device — try again.");
 
-  const dest = new File(Paths.document, "getreel", `${Date.now()}_${name}`);
+  const dest = new File(Paths.document, "getreel", subfolder, `${Date.now()}_${name}`);
   dest.parentDirectory.create({ intermediates: true, idempotent: true });
   if (dest.exists) dest.delete();
 
@@ -212,6 +218,7 @@ export async function downloadYoutubeStream(
     "/api/mobile/youtube/download",
     { url, quality },
     filename,
+    "yt",
     onProgress,
     signal
   );
@@ -230,6 +237,7 @@ export async function downloadInstagramStream(
     "/api/mobile/instagram/download",
     { url, format, ...(itemIndex ? { item_index: itemIndex } : {}) },
     filename,
+    "insta",
     onProgress,
     signal
   );
@@ -239,10 +247,11 @@ export async function downloadInstagramStream(
 export async function downloadThumbnail(
   imageUrl: string,
   filename: string,
-  onProgress?: (p: DownloadProgress) => void
+  onProgress?: (p: DownloadProgress) => void,
+  subfolder: "yt" | "insta" = "yt"
 ) {
   await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-  const dest = new File(Paths.document, "getreel", `${Date.now()}_${filename}`);
+  const dest = new File(Paths.document, "getreel", subfolder, `${Date.now()}_${filename}`);
   dest.parentDirectory.create({ intermediates: true, idempotent: true });
   if (dest.exists) dest.delete();
   const emit = throttleProgress(onProgress);

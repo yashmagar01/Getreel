@@ -26,6 +26,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 from starlette.background import BackgroundTask
 
+import downloader
+import ig_meta
 import mobile_intelligence
 import yt_downloader
 
@@ -120,8 +122,8 @@ def _load_instagram_post(shortcode: str):
         download_geotags=False,
         download_comments=False,
         save_metadata=False,
-        request_timeout=25,
-        max_connection_attempts=2,
+        request_timeout=15,
+        max_connection_attempts=1,
     )
     return instaloader.Post.from_shortcode(loader.context, shortcode), loader
 
@@ -306,7 +308,7 @@ def _safe_instagram_error(exc: Exception) -> tuple[int, str, str, bool]:
         return 403, "RESTRICTED_MEDIA", "This Instagram post is private or requires a login. Only accessible public posts can be downloaded.", False
     if any(term in message for term in ("not found", "does not exist", "no post", "404")):
         return 404, "MEDIA_NOT_FOUND", "This Instagram post could not be found; it may have been removed.", False
-    if any(term in message for term in ("429", "rate limit", "too many requests")):
+    if any(term in message for term in ("429", "rate limit", "too many requests", "please wait a few minutes", "401 unauthorized")):
         return 429, "RATE_LIMITED", "Instagram is temporarily rate-limiting requests. Please try again later.", True
     return 502, "EXTRACTOR_ERROR", "Instagram could not provide this media right now. Check that the post is public and try again later.", True
 
@@ -374,39 +376,115 @@ async def mobile_youtube_download(request: YouTubeRequest):
         raise _http_error(err.status_code, err.code, str(err), retryable=err.retryable) from exc
 
 
+def _yt_dlp_ig_info(url: str) -> dict:
+    """Fallback metadata extractor via yt-dlp when Instaloader GraphQL is rate-limited."""
+    import yt_dlp
+
+    work_dir = tempfile.mkdtemp(prefix="getreel-ig-info-")
+    try:
+        ydl_opts: dict = {
+            "quiet": True,
+            "no_warnings": True,
+            "socket_timeout": 20,
+            "http_headers": {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+            },
+        }
+        cookies_path = ig_meta.resolve_cookie_path()
+        staged = ig_meta.writable_cookie_copy(cookies_path, work_dir)
+        if staged:
+            ydl_opts["cookiefile"] = staged
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+        if not info:
+            raise RuntimeError("Instagram returned no metadata.")
+        thumbs = info.get("thumbnails") or []
+        thumb = (thumbs[-1].get("url") if thumbs else None) or info.get("thumbnail")
+        return {
+            "id": info.get("id") or _instagram_shortcode(url),
+            "title": info.get("description") or info.get("title") or "Instagram Reel",
+            "uploader": info.get("uploader_id") or info.get("uploader") or info.get("channel"),
+            "thumbnail": thumb,
+            "duration": info.get("duration"),
+            "media_type": "video",
+            "media_count": 1,
+            "items": [
+                {
+                    "index": 1,
+                    "media_type": "video",
+                    "is_video": True,
+                    "thumbnail": thumb,
+                }
+            ],
+            "available_formats": ["original", "audio"],
+        }
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+
+
+def _yt_dlp_ig_download(
+    url: str,
+    work_dir: str,
+    fmt: Literal["original", "zip", "pdf", "audio"],
+) -> tuple[str, str, str, int, int, bool]:
+    """Fallback video/audio download via downloader.download_reel when Instaloader fails."""
+    if fmt in ("zip", "pdf"):
+        raise ValueError("ZIP/PDF export is only available for photo or carousel posts.")
+    res = downloader.download_reel(url, work_dir, extract_audio=False)
+    video_path = Path(res["video_path"])
+    info = res.get("info") or {}
+    stem = _safe_stem(info.get("title") or _instagram_shortcode(url), _instagram_shortcode(url))
+    if fmt == "audio":
+        out_audio = Path(work_dir) / f"{stem}.m4a"
+        _extract_audio_m4a(video_path, out_audio)
+        return str(out_audio), out_audio.name, "audio/mp4", 1, 1, False
+    out_name = f"{stem}{video_path.suffix.lower() or '.mp4'}"
+    return str(video_path), out_name, "video/mp4", 1, 1, False
+
+
 @router.post("/instagram/info")
 async def mobile_instagram_info(request: InstagramRequest):
     """Return public post metadata, media type, carousel items, and available export formats."""
     shortcode = _instagram_shortcode(request.url)
     try:
-        post, _ = await asyncio.wait_for(
-            asyncio.to_thread(_load_instagram_post, shortcode),
-            timeout=_INFO_TIMEOUT_S,
-        )
-        kind = _post_kind(post)
-        thumb = post.url
-        items = _extract_instagram_items(post)
-        has_images = any(not item["is_video"] for item in items)
-        has_video = any(item["is_video"] for item in items)
-        available_formats = ["original"]
-        if kind == "carousel":
-            available_formats.append("zip")
-        if has_images:
-            available_formats.append("pdf")
-        if has_video and kind != "carousel":
-            available_formats.append("audio")
+        try:
+            post, _ = await asyncio.wait_for(
+                asyncio.to_thread(_load_instagram_post, shortcode),
+                timeout=_INFO_TIMEOUT_S,
+            )
+            kind = _post_kind(post)
+            thumb = post.url
+            items = _extract_instagram_items(post)
+            has_images = any(not item["is_video"] for item in items)
+            has_video = any(item["is_video"] for item in items)
+            available_formats = ["original"]
+            if kind == "carousel":
+                available_formats.append("zip")
+            if has_images:
+                available_formats.append("pdf")
+            if has_video and kind != "carousel":
+                available_formats.append("audio")
 
-        return {
-            "id": shortcode,
-            "title": post.caption or f"Instagram {kind}",
-            "uploader": post.owner_username,
-            "thumbnail": thumb,
-            "duration": post.video_duration if post.is_video else None,
-            "media_type": kind,
-            "media_count": post.mediacount if kind == "carousel" else 1,
-            "items": items,
-            "available_formats": available_formats,
-        }
+            return {
+                "id": shortcode,
+                "title": post.caption or f"Instagram {kind}",
+                "uploader": post.owner_username,
+                "thumbnail": thumb,
+                "duration": post.video_duration if post.is_video else None,
+                "media_type": kind,
+                "media_count": post.mediacount if kind == "carousel" else 1,
+                "items": items,
+                "available_formats": available_formats,
+            }
+        except Exception as ig_exc:
+            ig_status, _, _, _ = _safe_instagram_error(ig_exc)
+            if ig_status in (403, 404):
+                raise
+            logger.warning(f"Instaloader info failed ({ig_exc}); trying yt-dlp fallback")
+            return await asyncio.wait_for(
+                asyncio.to_thread(_yt_dlp_ig_info, request.url),
+                timeout=_INFO_TIMEOUT_S,
+            )
     except asyncio.TimeoutError as exc:
         raise _http_error(504, "TIMEOUT", "Instagram metadata lookup timed out. Please retry.", retryable=True) from exc
     except Exception as exc:
@@ -420,16 +498,26 @@ async def mobile_instagram_download(request: InstagramDownloadRequest):
     work_dir = tempfile.mkdtemp(prefix="getreel-ig-")
     try:
         async with _DOWNLOAD_SEMAPHORE:
-            path, filename, media_type, media_count, expected_count, partial = await asyncio.wait_for(
-                asyncio.to_thread(
-                    _download_instagram_post,
-                    request.url,
-                    work_dir,
-                    request.format,
-                    request.item_index,
-                ),
-                timeout=_DOWNLOAD_TIMEOUT_S,
-            )
+            try:
+                path, filename, media_type, media_count, expected_count, partial = await asyncio.wait_for(
+                    asyncio.to_thread(
+                        _download_instagram_post,
+                        request.url,
+                        work_dir,
+                        request.format,
+                        request.item_index,
+                    ),
+                    timeout=_DOWNLOAD_TIMEOUT_S,
+                )
+            except Exception as ig_exc:
+                ig_status, _, _, _ = _safe_instagram_error(ig_exc)
+                if request.item_index is not None or ig_status in (403, 404):
+                    raise
+                logger.warning(f"Instaloader download failed ({ig_exc}); trying yt-dlp fallback")
+                path, filename, media_type, media_count, expected_count, partial = await asyncio.wait_for(
+                    asyncio.to_thread(_yt_dlp_ig_download, request.url, work_dir, request.format),
+                    timeout=_DOWNLOAD_TIMEOUT_S,
+                )
         return FileResponse(
             path,
             media_type=media_type,

@@ -173,7 +173,7 @@ export default function VideoFound() {
 
       const exportGallery = async (uri: string) => {
         try {
-          await saveToGallery(uri);
+          await saveToGallery(uri, pending.platform === "instagram" ? "instagram" : "youtube");
           inGallery = true;
         } catch {
           inGallery = false;
@@ -182,7 +182,12 @@ export default function VideoFound() {
 
       if (chosenId === "thumb") {
         if (!pending.thumb) throw new Error("No thumbnail for this media.");
-        const dest = await downloadThumbnail(pending.thumb, safeName(pending.title, ".jpg"), onProg);
+        const dest = await downloadThumbnail(
+          pending.thumb,
+          safeName(pending.title, ".jpg"),
+          onProg,
+          pending.platform === "instagram" ? "insta" : "yt"
+        );
         localUri = dest.uri;
         size = dest.size;
         mediaKind = "image";
