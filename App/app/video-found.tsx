@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { Card, demoThumbSource, Thumb, Tx, VsButton } from "../components/ui";
+import { Card, Thumb, Tx, VsButton } from "../components/ui";
 import { useApp, type DownloadItem, type MediaKind } from "../store/useApp";
 import {
   downloadInstagramStream,
@@ -31,15 +31,6 @@ type ChoiceOption = {
   sizeBytes?: number | null;
 };
 
-const DEMO_CHOICES: ChoiceOption[] = [
-  { id: "best", label: "Best quality", sub: "MP4 · highest available" },
-  { id: "1080p", label: "1080p Full HD", sub: "MP4" },
-  { id: "720p", label: "720p HD", sub: "MP4" },
-  { id: "480p", label: "480p", sub: "MP4 · smaller file" },
-  { id: "audio", label: "Audio only", sub: "M4A" },
-  { id: "thumb", label: "Thumbnail", sub: "JPG cover image" },
-];
-
 const IG_FORMAT_LABELS: Record<IgFormat, { label: string; sub: string }> = {
   original: { label: "Original quality", sub: "Source media" },
   zip: { label: "Carousel ZIP", sub: "All items in original order" },
@@ -57,13 +48,8 @@ export default function VideoFound() {
   const findExistingDownload = useApp((s) => s.findExistingDownload);
   const darkMode = useApp((s) => s.dark);
 
-  const demoMode =
-    Boolean(pending?.demo) ||
-    !backendConfigured() ||
-    (pending?.platform !== "youtube" && pending?.platform !== "instagram");
-
   const choices = useMemo<ChoiceOption[]>(() => {
-    if (!pending || demoMode) return DEMO_CHOICES;
+    if (!pending) return [];
     const list: ChoiceOption[] = [];
     if (pending.platform === "youtube") {
       const manifest = pending.availableQualities;
@@ -107,7 +93,7 @@ export default function VideoFound() {
       list.push({ id: "thumb", label: "Thumbnail", sub: "JPG cover image" });
     }
     return list;
-  }, [pending, demoMode]);
+  }, [pending]);
 
   const [choice, setChoice] = useState<ChoiceId>(choices[0]?.id ?? "best");
   const [qualityOpen, setQualityOpen] = useState(false);
@@ -117,7 +103,7 @@ export default function VideoFound() {
   const abortRef = useRef<AbortController | null>(null);
 
   const activeChoice = choices.find((c) => c.id === choice) ?? choices[0];
-  const existing = pending && !demoMode ? findExistingDownload(pending.url) : undefined;
+  const existing = pending ? findExistingDownload(pending.url) : undefined;
 
   const close = () => {
     if (busy) {
@@ -127,12 +113,12 @@ export default function VideoFound() {
     router.back();
   };
 
-  if (!pending) {
+  if (!pending || !backendConfigured()) {
     return (
       <View className="flex-1 items-center justify-center bg-black/40 px-8">
         <Card className="w-full items-center gap-3 p-6">
-          <Tx weight="bold" style={{ fontSize: 15 }}>
-            No video selected
+          <Tx weight="bold" style={{ fontSize: 15, textAlign: "center" }}>
+            {!pending ? "No media selected" : "Backend not configured"}
           </Tx>
           <VsButton title="Back" onPress={() => router.back()} />
         </Card>
@@ -142,9 +128,9 @@ export default function VideoFound() {
 
   const duration = formatDuration(pending.duration);
   const qualityLabel = activeChoice?.label ?? "Best quality";
-  const sizeLabel = demoMode
-    ? "8.9 MB"
-    : formatMB(activeChoice?.sizeBytes) ?? (pending.igMeta?.media_type === "carousel" ? `${pending.igMeta.media_count} items` : "—");
+  const sizeLabel =
+    formatMB(activeChoice?.sizeBytes) ??
+    (pending.igMeta?.media_type === "carousel" ? `${pending.igMeta.media_count} items` : "—");
 
   const onDownload = async () => {
     if (busy) return;
@@ -167,25 +153,9 @@ export default function VideoFound() {
       thumb: pending.thumb,
       author: pending.author,
       duration: pending.duration,
-      demoThumbKey: pending.demoThumbKey,
       at: Date.now(),
     };
     upsert(base);
-
-    if (demoMode) {
-      for (const progress of [24, 58, 86, 100]) {
-        await new Promise((resolve) => setTimeout(resolve, 240));
-        setPct(progress);
-        upsert({ ...base, progress });
-      }
-      upsert({ ...base, status: "complete", progress: 100, demo: true, inGallery: false, size: 0 });
-      setCurrentPlayerId(id);
-      clearPending();
-      router.dismiss();
-      router.replace("/download-success");
-      setBusy(false);
-      return;
-    }
 
     const onProg = (p: { bytesWritten: number; totalBytes: number }) => {
       const v = p.totalBytes > 0 ? Math.round((p.bytesWritten / p.totalBytes) * 100) : 0;
@@ -324,7 +294,6 @@ export default function VideoFound() {
             <Thumb
               tint="#FF0000"
               uri={pending.thumb ? wsrv(pending.thumb) : undefined}
-              localImage={demoMode ? demoThumbSource(pending.demoThumbKey) : undefined}
               size={72}
             />
             <View className="flex-1">
@@ -336,11 +305,7 @@ export default function VideoFound() {
               </Tx>
             </View>
           </View>
-          {demoMode ? (
-            <Tx tone="blue" weight="medium" style={{ fontSize: 12 }} className="mt-2">
-              Preview mode · no file will be saved
-            </Tx>
-          ) : existing ? (
+          {existing ? (
             <Tx tone="blue" weight="medium" style={{ fontSize: 12 }} className="mt-2">
               Already downloaded on this device · downloading again creates a new copy
             </Tx>
@@ -431,7 +396,7 @@ export default function VideoFound() {
               />
             </View>
           </View>
-          {pending.platform === "instagram" && !demoMode ? (
+          {pending.platform === "instagram" ? (
             <View className="mt-2.5">
               <VsButton
                 title="Discover Resources & AI Guide"

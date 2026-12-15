@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
-import { Card, demoThumbSource, Screen, Thumb, TopBar, Tx, dark } from "../../components/ui";
+import { Card, Screen, Thumb, TopBar, Tx, dark } from "../../components/ui";
 import { useApp, type DownloadItem } from "../../store/useApp";
 import { formatMB, wsrv } from "../../lib/api";
 import { colors } from "../../../shared/design-tokens";
@@ -29,18 +29,16 @@ function Row({ item }: { item: DownloadItem }) {
       platform: item.platform,
       title: item.title || "Untitled video",
       desc: item.desc || item.url,
-      demo: item.demo,
       thumb: item.thumb,
       author: item.author,
       duration: item.duration,
-      demoThumbKey: item.demoThumbKey,
     });
     router.push("/video-found");
   };
   return (
     <Pressable onPress={open}>
       <Card className="flex-row items-center gap-3 p-3">
-        <Thumb tint="#FF0000" uri={item.thumb ? wsrv(item.thumb) : undefined} localImage={item.demo ? demoThumbSource(item.demoThumbKey) : undefined} size={60} />
+        <Thumb tint="#FF0000" uri={item.thumb ? wsrv(item.thumb) : undefined} size={60} />
         <View className="flex-1">
           <Tx weight="bold" numberOfLines={1} style={{ fontSize: 14 }}>
             {item.title || "Untitled video"}
@@ -66,9 +64,7 @@ function Row({ item }: { item: DownloadItem }) {
             </Tx>
           ) : (
             <Tx tone="secondary" style={{ fontSize: 12 }} className="mt-0.5">
-              {item.demo
-                ? "Demo preview · no file saved"
-                : item.partialNote
+              {item.partialNote
                 ? item.partialNote
                 : formatMB(item.size) ?? "Saved locally"}
             </Tx>
@@ -87,7 +83,7 @@ function Row({ item }: { item: DownloadItem }) {
             event.stopPropagation();
             const actions: { text: string; style?: "cancel" | "destructive"; onPress?: () => void }[] = [
               { text: "Cancel", style: "cancel" },
-              ...(item.platform === "instagram" && !item.demo
+              ...(item.platform === "instagram"
                 ? [
                     {
                       text: "Discover Resources",

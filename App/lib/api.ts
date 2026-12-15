@@ -5,7 +5,7 @@ export function backendHost() {
   return BASE || "(unset — add EXPO_PUBLIC_BACKEND_URL to App/.env)";
 }
 
-/** True when the app can use live metadata and downloads instead of the local demo flow. */
+/** True when the app is configured to communicate with the Getreel backend. */
 export function backendConfigured() {
   return process.env.EXPO_PUBLIC_BACKEND_ENABLED === "true" && Boolean(BASE);
 }
@@ -16,7 +16,7 @@ function needBase() {
   return BASE;
 }
 
-export type Platform = "youtube" | "instagram" | "tiktok";
+export type Platform = "youtube" | "instagram";
 
 const YOUTUBE_RE = /(?:youtube\.com\/(?:watch|shorts|playlist)|youtu\.be)/i;
 
@@ -24,7 +24,6 @@ export function detectPlatform(url: string): Platform | null {
   const value = url.trim();
   if (YOUTUBE_RE.test(value)) return "youtube";
   if (/instagram\.com\/(?:reel|reels|p|tv)\//i.test(value)) return "instagram";
-  if (/(?:tiktok\.com\/@|vm\.tiktok\.com\/|vt\.tiktok\.com\/)/i.test(value)) return "tiktok";
   return null;
 }
 

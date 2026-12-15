@@ -180,17 +180,6 @@ export function Logo({ size = 72 }: { size?: number }) {
   );
 }
 
-// Placeholder thumb until the real thumbnail loads (uri = wsrv-proxied backend thumb).
-const DEMO_THUMBNAILS: Record<string, ImageSourcePropType> = {
-  travel: require("../assets/images/demo-travel.png"),
-  food: require("../assets/images/demo-food.png"),
-  city: require("../assets/images/demo-city.png"),
-};
-
-export function demoThumbSource(key?: string): ImageSourcePropType | undefined {
-  return key ? DEMO_THUMBNAILS[key] : undefined;
-}
-
 export function Thumb({ tint, size = 64, uri, localImage }: { tint: string; size?: number; uri?: string; localImage?: ImageSourcePropType }) {
   if (localImage) return <Image source={localImage} style={{ width: size, height: size, borderRadius: 14 }} resizeMode="cover" />;
   if (uri) return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: 14 }} />;

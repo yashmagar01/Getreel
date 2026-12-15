@@ -3,7 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
-import { Card, demoThumbSource, Screen, Thumb, TopBar, Tx, Wordmark } from "../../components/ui";
+import { Card, Screen, Thumb, TopBar, Tx, Wordmark } from "../../components/ui";
 import { useApp } from "../../store/useApp";
 import { pasteUrl, haptics } from "../../lib/download";
 import { backendConfigured, detectPlatform, igInfo, wsrv, ytInfo } from "../../lib/api";
@@ -26,13 +26,16 @@ export default function Home() {
   const history = useApp((s) => s.history);
   const darkMode = useApp((s) => s.dark);
 
-  const demoMode = !backendConfigured();
-
   const convert = async () => {
     const t = url.trim();
     if (!t || busy) return;
-    if (!detectPlatform(t)) {
-      setError("Paste a YouTube, Instagram Reel, or TikTok link to start.");
+    const platform = detectPlatform(t);
+    if (!platform) {
+      setError("Paste a YouTube or Instagram Reel/post link to start.");
+      return;
+    }
+    if (!backendConfigured()) {
+      setError("Backend not configured. Set EXPO_PUBLIC_BACKEND_ENABLED=true and EXPO_PUBLIC_BACKEND_URL in App/.env, then rebuild.");
       return;
     }
     setBusy(true);
@@ -40,29 +43,14 @@ export default function Home() {
     try {
       pushRecent(t);
       haptics.fetch();
-      const platform = detectPlatform(t);
-      const demoThumbs = ["travel", "food", "city"] as const;
-      const demoThumbKey = demoThumbs[Array.from(t).reduce((sum, char) => sum + char.charCodeAt(0), 0) % demoThumbs.length];
 
-      if (demoMode || platform === "tiktok" || !platform) {
-        setPending({
-          url: t,
-          platform: platform ?? "youtube",
-          title: t.includes("instagram") ? "Instagram Reel preview" : t.includes("tiktok") ? "TikTok video preview" : "YouTube video preview",
-          desc: "Demo creator",
-          demo: true,
-          author: "Demo creator",
-          duration: 24,
-          demoThumbKey,
-        });
-      } else if (platform === "instagram") {
+      if (platform === "instagram") {
         const m = await igInfo(t);
         setPending({
           url: t,
           platform: "instagram",
           title: m.title || `Instagram ${m.media_type}`,
           desc: m.uploader ? `@${m.uploader} · ${m.media_type}` : `Instagram · ${m.media_type}`,
-          demo: false,
           author: m.uploader || "Instagram creator",
           thumb: m.thumbnail ?? undefined,
           duration: m.duration ?? undefined,
@@ -75,7 +63,6 @@ export default function Home() {
           platform: "youtube",
           title: m.title || "YouTube video",
           desc: m.uploader || (m.is_short ? "YouTube Shorts" : "YouTube"),
-          demo: false,
           author: m.uploader || "YouTube creator",
           thumb: m.thumbnail ?? undefined,
           duration: m.duration ?? undefined,
@@ -176,7 +163,7 @@ export default function Home() {
             {recent.map((d) => (
               <Pressable key={d.id} onPress={() => router.push("/downloads")}>
                 <Card className="flex-row items-center gap-3 p-3">
-                  <Thumb tint="#FF0000" uri={d.thumb ? wsrv(d.thumb) : undefined} localImage={d.demo ? demoThumbSource(d.demoThumbKey) : undefined} size={56} />
+                  <Thumb tint="#FF0000" uri={d.thumb ? wsrv(d.thumb) : undefined} size={56} />
                   <View className="flex-1">
                     <Tx weight="bold" numberOfLines={1} style={{ fontSize: 14 }}>
                       {d.title || "Untitled video"}

@@ -1,4 +1,6 @@
-# VidSave Android App — Coding Agent Handover
+# Getreel Android App — Coding Agent Handover
+
+> **Production Readiness Update (2026-12-15):** Runtime demo history (`previewHistory`), fake metadata fallbacks, simulated download progress, unused `demo-*.png` assets, and out-of-scope TikTok support have been removed. Fresh installs start with an empty Downloads screen; persisted demo records are safely stripped by Zustand store migration (`version: 2`) without deleting genuine downloaded media. See [LOCAL_BACKEND_SETUP.md](./LOCAL_BACKEND_SETUP.md) for connecting a laptop-hosted FastAPI backend to the APK.
 
 This document is the working handover for the Android app in `App/`. It covers the current implementation, how to run and maintain it, the existing backend surface, and the next backend work. The web app and its user-facing flows are a separate product surface: keep their current contracts stable while adding Android support.
 

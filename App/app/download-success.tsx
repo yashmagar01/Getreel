@@ -1,12 +1,12 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { View } from "react-native";
-import { Card, demoThumbSource, Screen, Thumb, Tx, VsButton } from "../components/ui";
+import { Card, Screen, Thumb, Tx, VsButton } from "../components/ui";
 import { useApp } from "../store/useApp";
 import { formatMB, wsrv } from "../lib/api";
 import { colors } from "../../shared/design-tokens";
 
-// Download Success (sitemap Success page): receipt + where the file landed.
+// Download Success: receipt + where the real file landed.
 export default function DownloadSuccess() {
   const item = useApp((s) => s.history.find((h) => h.id === s.currentPlayerId));
   if (!item) {
@@ -34,32 +34,30 @@ export default function DownloadSuccess() {
           Download complete!
         </Tx>
         <Tx tone="secondary" style={{ fontSize: 13, textAlign: "center" }} className="mt-1">
-          {item.demo ? "Demo preview is ready" : "Saved to your gallery"}
+          {item.inGallery ? "Saved to your gallery" : "Saved locally on this device"}
         </Tx>
       </View>
       <Card className="mt-6 flex-row items-center gap-3 p-4">
-        <Thumb tint="#FF0000" uri={item.thumb ? wsrv(item.thumb) : undefined} localImage={item.demo ? demoThumbSource(item.demoThumbKey) : undefined} size={64} />
+        <Thumb tint="#FF0000" uri={item.thumb ? wsrv(item.thumb) : undefined} size={64} />
         <View className="flex-1">
           <Tx weight="bold" numberOfLines={2} style={{ fontSize: 15 }}>
-            {item.title || "Untitled video"}
+            {item.title || "Untitled media"}
           </Tx>
           <Tx tone="secondary" style={{ fontSize: 13 }} className="mt-0.5">
-            {item.demo ? "Preview record · no file saved" : formatMB(item.size) ?? "Video file"}
+            {item.partialNote ?? formatMB(item.size) ?? "Saved file"}
           </Tx>
         </View>
       </Card>
       <Card className="mt-3 flex-row items-center gap-2.5 p-4">
         <Feather name="folder" size={19} color={colors.brand.solid} />
         <Tx weight="medium" style={{ fontSize: 14 }} className="flex-1">
-          {item.demo
-            ? "Demo only — connect a download backend to save the actual video"
-            : item.inGallery === false
-            ? "In-app only — gallery export needs updated Expo Go"
+          {item.inGallery === false
+            ? "Stored in Getreel app storage"
             : "Find it in Gallery › Getreel album"}
         </Tx>
       </Card>
       <View className="mt-auto gap-2.5 pb-8">
-        <VsButton title="▶  Watch Now" onPress={() => router.replace("/player")} />
+        <VsButton title="▶  Open Media" onPress={() => router.replace("/player")} />
         <VsButton title="Back to Home" variant="outline" onPress={() => router.replace("/home")} />
       </View>
     </Screen>

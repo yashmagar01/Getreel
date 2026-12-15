@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Card, Tx, VsButton } from "../components/ui";
 import { useApp } from "../store/useApp";
@@ -115,14 +115,16 @@ export default function Premium() {
           </View>
           <View className="mt-4">
             <Tx tone="secondary" style={{ fontSize: 12, textAlign: "center" }} className="mb-3">
-              Demo only · billing isn’t connected
+              Subscriptions are not yet connected in this build
             </Tx>
             <VsButton
               title="Continue"
               onPress={() => {
-                upgrade();
                 haptics.fetch();
-                router.replace("/success");
+                Alert.alert(
+                  "Billing Unavailable",
+                  "In-app subscriptions are not yet connected. All core Getreel features are currently available without a subscription."
+                );
               }}
             />
           </View>

@@ -8,9 +8,9 @@ import { colors } from "../../shared/design-tokens";
 
 const FAQ = [
   ["How do I download a video?", "Copy a supported video link, paste it on Home, choose a quality, then tap Downloads."],
-  ["Which links are supported?", "The demo recognizes YouTube, Instagram Reels and TikTok links. Live YouTube downloads need a connected backend; Instagram and TikTok are preview-only until their services are integrated."],
-  ["Where are my downloads saved?", "Real downloads are saved to the Getreel album when gallery access is available. Demo downloads are preview records only."],
-  ["Can I watch videos offline?", "Downloaded files can be played from the Player screen. Demo records do not contain media files."],
+  ["Which links are supported?", "YouTube videos, YouTube Shorts, and public Instagram Reels, video posts, photo posts, and carousels are supported when connected to the Getreel backend."],
+  ["Where are my downloads saved?", "Downloads are saved locally on your device and exported to the Getreel album when gallery permission is granted."],
+  ["Can I watch videos offline?", "Downloaded video and audio files can be played offline from the Player screen."],
 ];
 
 export default function Help() {
@@ -32,7 +32,7 @@ export default function Help() {
         {tab === "how" ? (
           <View className="gap-3 pt-2">
             {[
-              ["01", "Copy a video link", "Copy a public link from YouTube, Instagram or TikTok."],
+              ["01", "Copy a video link", "Copy a public link from YouTube or Instagram."],
               ["02", "Paste and preview", "Paste the link on Home and tap Convert to see its details."],
               ["03", "Choose your quality", "Pick the format and resolution that works for you."],
               ["04", "Save and play", "Track progress in Downloads, then open saved videos in the player."],

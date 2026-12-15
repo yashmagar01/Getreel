@@ -24,8 +24,6 @@ export type DownloadItem = {
   mediaKind?: MediaKind;
   partial?: boolean;
   partialNote?: string;
-  demo?: boolean;
-  demoThumbKey?: "travel" | "food" | "city";
   duration?: number | null;
   at: number;
 };
@@ -42,74 +40,32 @@ export type Pending = {
   platform: Platform;
   title: string;
   desc: string;
-  demo?: boolean;
   thumb?: string;
   author?: string;
   duration?: number | null;
-  demoThumbKey?: "travel" | "food" | "city";
   availableQualities?: YtQualityOption[];
   igMeta?: IgMeta;
 };
 
-const seededAt = Date.now();
-const previewHistory: DownloadItem[] = [
-  {
-    id: "preview-travel",
-    url: "https://www.youtube.com/watch?v=preview-travel",
-    platform: "youtube",
-    status: "complete",
-    progress: 100,
-    title: "Mountain sunset travel vlog",
-    desc: "Wander with Mia · Best quality",
-    author: "Wander with Mia",
-    demoThumbKey: "travel",
-    duration: 46,
-    demo: true,
-    at: seededAt,
-  },
-  {
-    id: "preview-food",
-    url: "https://www.tiktok.com/@kitchen/video/preview-food",
-    platform: "tiktok",
-    status: "complete",
-    progress: 100,
-    title: "Quick street food recipe",
-    desc: "Kitchen Stories · 720p HD",
-    author: "Kitchen Stories",
-    demoThumbKey: "food",
-    duration: 31,
-    demo: true,
-    at: seededAt - 1000 * 60 * 60 * 3,
-  },
-  {
-    id: "preview-city",
-    url: "https://www.instagram.com/reel/preview-city/",
-    platform: "instagram",
-    status: "complete",
-    progress: 100,
-    title: "City lights after dark",
-    desc: "Urban Frames · 1080p Full HD",
-    author: "Urban Frames",
-    demoThumbKey: "city",
-    duration: 22,
-    demo: true,
-    at: seededAt - 1000 * 60 * 60 * 24,
-  },
-  {
-    id: "preview-failed",
-    url: "https://www.instagram.com/reel/preview-failed/",
-    platform: "instagram",
-    status: "failed",
-    progress: 36,
-    title: "Evening city reel",
-    desc: "Urban Frames · Demo",
-    author: "Urban Frames",
-    demoThumbKey: "city",
-    duration: 19,
-    demo: true,
-    at: seededAt - 1000 * 60 * 60 * 24 * 3,
-  },
-];
+const KNOWN_PREVIEW_IDS = new Set([
+  "preview-travel",
+  "preview-food",
+  "preview-city",
+  "preview-failed",
+]);
+
+/** Strip legacy demo/preview records while preserving all genuine downloads. */
+export function stripLegacyDemoHistory(items: unknown): DownloadItem[] {
+  if (!Array.isArray(items)) return [];
+  return items.filter((raw): raw is DownloadItem => {
+    if (!raw || typeof raw !== "object") return false;
+    const item = raw as Record<string, unknown>;
+    if (item.demo === true) return false;
+    if (typeof item.id === "string" && KNOWN_PREVIEW_IDS.has(item.id)) return false;
+    if (item.platform !== "youtube" && item.platform !== "instagram") return false;
+    return true;
+  });
+}
 
 type AppState = {
   recentUrls: string[];
@@ -152,7 +108,7 @@ export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
       recentUrls: [],
-      history: previewHistory,
+      history: [],
       savedResources: [],
       pushRecent: (url) =>
         set((s) => ({ recentUrls: [url, ...s.recentUrls.filter((u) => u !== url)].slice(0, 20) })),
@@ -170,7 +126,7 @@ export const useApp = create<AppState>()(
       findExistingDownload: (url) => {
         const normalized = url.trim();
         return get().history.find(
-          (item) => !item.demo && item.status === "complete" && item.url.trim() === normalized && Boolean(item.localUri)
+          (item) => item.status === "complete" && item.url.trim() === normalized && Boolean(item.localUri)
         );
       },
       saveResource: (res) =>
@@ -201,8 +157,25 @@ export const useApp = create<AppState>()(
     }),
     {
       name: "getreel",
+      version: 2,
       storage: createJSONStorage(() => AsyncStorage),
-      onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
+      migrate: (persistedState: unknown) => {
+        if (!persistedState || typeof persistedState !== "object") return persistedState as Persisted;
+        const state = persistedState as Record<string, unknown>;
+        return {
+          ...state,
+          history: stripLegacyDemoHistory(state.history),
+        };
+      },
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          const cleaned = stripLegacyDemoHistory(state.history);
+          if (cleaned.length !== state.history.length) {
+            useApp.setState({ history: cleaned });
+          }
+          state.setHasHydrated(true);
+        }
+      },
       partialize: (s): Persisted => ({
         recentUrls: s.recentUrls,
         history: s.history,
