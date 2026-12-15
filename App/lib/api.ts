@@ -5,19 +5,28 @@ export function backendHost() {
   return BASE || "(unset — add EXPO_PUBLIC_BACKEND_URL to App/.env)";
 }
 
+/** True when the app can use live metadata and downloads instead of the local demo flow. */
+export function backendConfigured() {
+  return process.env.EXPO_PUBLIC_BACKEND_ENABLED === "true" && Boolean(BASE);
+}
+
 function needBase() {
   if (!BASE)
     throw new Error("Backend URL not set — add EXPO_PUBLIC_BACKEND_URL to App/.env and restart the server.");
   return BASE;
 }
 
-export type Platform = "youtube";
+export type Platform = "youtube" | "instagram" | "tiktok";
 
 const YOUTUBE_RE = /(?:youtube\.com\/(?:watch|shorts|playlist)|youtu\.be)/i;
 
 // YouTube-only: every other link is rejected at Convert.
 export function detectPlatform(url: string): Platform | null {
-  return YOUTUBE_RE.test(url.trim()) ? "youtube" : null;
+  const value = url.trim();
+  if (YOUTUBE_RE.test(value)) return "youtube";
+  if (/instagram\.com\/(?:reel|reels|p|stories)\//i.test(value)) return "instagram";
+  if (/(?:tiktok\.com\/@|vm\.tiktok\.com\/|vt\.tiktok\.com\/)/i.test(value)) return "tiktok";
+  return null;
 }
 
 export interface YtMeta {

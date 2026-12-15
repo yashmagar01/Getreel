@@ -1,5 +1,7 @@
 # Getreel Mobile App — Development Roadmap
 
+> Historical planning notes. The current implementation follows the VidSave Behance case study; use [README.md](README.md) for current scope and backend setup.
+
 **Objective:** Build a native client for Getreel that achieves 1:1 parity with the VidSave design system (Coral-Red, Electric Cyan, Warm Gold) while keeping the same "insane speed" YouTube/Instagram download engine from the Next.js/FastAPI web version.
 
 *(Ponytail tied back, sleeves rolled up. Here is the pragmatic, expert roadmap to get this shipped without pulling your hair out.)*

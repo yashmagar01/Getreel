@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { View } from "react-native";
-import { Card, Screen, Thumb, Tx, VsButton } from "../components/ui";
+import { Card, demoThumbSource, Screen, Thumb, Tx, VsButton } from "../components/ui";
 import { useApp } from "../store/useApp";
 import { formatMB, wsrv } from "../lib/api";
 import { colors } from "../../shared/design-tokens";
@@ -34,26 +34,28 @@ export default function DownloadSuccess() {
           Download complete!
         </Tx>
         <Tx tone="secondary" style={{ fontSize: 13, textAlign: "center" }} className="mt-1">
-          Saved to your gallery
+          {item.demo ? "Demo preview is ready" : "Saved to your gallery"}
         </Tx>
       </View>
       <Card className="mt-6 flex-row items-center gap-3 p-4">
-        <Thumb tint="#FF0000" uri={item.thumb ? wsrv(item.thumb) : undefined} size={64} />
+        <Thumb tint="#FF0000" uri={item.thumb ? wsrv(item.thumb) : undefined} localImage={item.demo ? demoThumbSource(item.demoThumbKey) : undefined} size={64} />
         <View className="flex-1">
           <Tx weight="bold" numberOfLines={2} style={{ fontSize: 15 }}>
             {item.title || "Untitled video"}
           </Tx>
           <Tx tone="secondary" style={{ fontSize: 13 }} className="mt-0.5">
-            {formatMB(item.size) ?? "Video file"}
+            {item.demo ? "Preview record · no file saved" : formatMB(item.size) ?? "Video file"}
           </Tx>
         </View>
       </Card>
       <Card className="mt-3 flex-row items-center gap-2.5 p-4">
         <Feather name="folder" size={19} color={colors.brand.solid} />
         <Tx weight="medium" style={{ fontSize: 14 }} className="flex-1">
-          {item.inGallery === false
+          {item.demo
+            ? "Demo only — connect a download backend to save the actual video"
+            : item.inGallery === false
             ? "In-app only — gallery export needs updated Expo Go"
-            : "Find it in Gallery › Getreel album"}
+            : "Find it in Gallery › VidSave album"}
         </Tx>
       </Card>
       <View className="mt-auto gap-2.5 pb-8">

@@ -41,6 +41,7 @@ import json
 from fastapi.responses import StreamingResponse, JSONResponse, FileResponse
 from fastapi import BackgroundTasks
 import yt_downloader
+from mobile_api import router as mobile_api_router
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -169,6 +170,7 @@ async def lifespan(app: FastAPI):
 
 # ── App ───────────────────────────────────────────────────────────────────────
 app = FastAPI(title="Reel Decoder API", lifespan=lifespan)
+app.include_router(mobile_api_router)
 
 allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "*")
 allowed_origins = [o.strip() for o in allowed_origins_env.split(",")]

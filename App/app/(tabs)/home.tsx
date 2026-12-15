@@ -1,41 +1,38 @@
-import { Feather } from "@expo/vector-icons";
+import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
-import { Card, Screen, Thumb, TopBar, Tx, Wordmark, soon } from "../../components/ui";
+import { useState } from "react";
+import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Card, demoThumbSource, Screen, Thumb, TopBar, Tx, Wordmark } from "../../components/ui";
 import { useApp } from "../../store/useApp";
 import { pasteUrl, haptics } from "../../lib/download";
-import { detectPlatform, healthDetailed, wsrv, ytInfo, type HealthState } from "../../lib/api";
+import { backendConfigured, detectPlatform, wsrv, ytInfo } from "../../lib/api";
 import { colors } from "../../../shared/design-tokens";
 
-const QUICK: { icon: React.ComponentProps<typeof Feather>["name"]; label: string; act: () => void }[] = [
-  { icon: "globe", label: "Open Browser", act: () => WebBrowser.openBrowserAsync("https://www.youtube.com/") },
-  { icon: "download", label: "How to Download", act: () => soon("How to Download") },
-  { icon: "message-circle", label: "FAQ", act: () => soon("FAQ") },
-  { icon: "star", label: "Upgrade to Premium", act: () => router.push("/premium") },
+const QUICK: { icon: React.ComponentProps<typeof Feather>["name"]; crown?: boolean; label: string; act: () => void }[] = [
+  { icon: "globe", label: "Open Browser", act: () => WebBrowser.openBrowserAsync("https://www.instagram.com/") },
+  { icon: "info", label: "How to Download", act: () => router.push({ pathname: "/help", params: { tab: "how" } } as any) },
+  { icon: "message-circle", label: "FAQ", act: () => router.push({ pathname: "/help", params: { tab: "faq" } } as any) },
+  { icon: "star", crown: true, label: "Upgrade to Premium", act: () => router.push("/premium") },
 ];
 
-// Home: YouTube-only Convert → metadata → Video Found sheet.
+// Home: supported links → metadata preview → Video Found sheet.
 export default function Home() {
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [backend, setBackend] = useState<HealthState | null>(null);
   const pushRecent = useApp((s) => s.pushRecent);
   const setPending = useApp((s) => s.setPending);
   const history = useApp((s) => s.history);
   const darkMode = useApp((s) => s.dark);
 
-  useEffect(() => {
-    healthDetailed().then(setBackend);
-  }, []);
+  const demoMode = !backendConfigured();
 
   const convert = async () => {
     const t = url.trim();
     if (!t || busy) return;
     if (!detectPlatform(t)) {
-      setError("Paste a YouTube link to start — watch, shorts, or youtu.be.");
+      setError("Paste a YouTube, Instagram Reel, or TikTok link to start.");
       return;
     }
     setBusy(true);
@@ -43,14 +40,27 @@ export default function Home() {
     try {
       pushRecent(t);
       haptics.fetch();
-      const m = await ytInfo(t);
+      const platform = detectPlatform(t);
+      const demoThumbs = ["travel", "food", "city"] as const;
+      const demoThumbKey = demoThumbs[Array.from(t).reduce((sum, char) => sum + char.charCodeAt(0), 0) % demoThumbs.length];
+      const m = demoMode || platform !== "youtube"
+        ? {
+            title: t.includes("instagram") ? "Instagram Reel preview" : t.includes("tiktok") ? "TikTok video preview" : "YouTube video preview",
+            uploader: "Demo creator",
+            thumbnail: undefined,
+            duration: 24,
+          }
+        : await ytInfo(t);
       setPending({
         url: t,
-        platform: "youtube",
+        platform: platform ?? "youtube",
         title: m.title || "YouTube video",
         desc: m.uploader || "YouTube",
+        demo: demoMode || platform !== "youtube",
+        author: m.uploader || "Instagram creator",
         thumb: m.thumbnail ?? undefined,
         duration: m.duration ?? undefined,
+        demoThumbKey: demoMode || platform !== "youtube" ? demoThumbKey : undefined,
       });
       router.push("/video-found");
     } catch (e) {
@@ -60,31 +70,24 @@ export default function Home() {
     }
   };
 
-  const recent = history.slice(0, 2);
+  const recent = history.slice(0, 1);
   return (
     <Screen>
       <TopBar center={<Wordmark />} />
-      <View className="mt-2 flex-1 px-5 pb-32">
+      <ScrollView className="mt-2 flex-1 px-5" contentContainerStyle={{ paddingBottom: 120 }}>
         <Tx tone="secondary" style={{ fontSize: 13 }}>
           Welcome
         </Tx>
-        <Tx weight="xbold" style={{ fontSize: 28, lineHeight: 34 }}>
-          YouTube Video{"\n"}Downloader
+        <Tx weight="medium" style={{ fontSize: 20, lineHeight: 25 }}>
+          Instagram Video{"\n"}Downloader
         </Tx>
-        {backend && !backend.ok && (
-          <Card className="mt-3 p-3.5">
-            <Tx tone="red" weight="medium" style={{ fontSize: 13 }}>
-              Backend unreachable. {backend.reason}
-            </Tx>
-          </Card>
-        )}
         <Card className="mt-4 overflow-hidden p-0">
           <View className="flex-row items-center gap-2.5 p-4">
             <Feather name="link" size={19} color={colors.brand.navy} />
             <TextInput
               value={url}
               onChangeText={setUrl}
-              placeholder="Paste your YouTube link here"
+              placeholder="Paste a video link here"
               placeholderTextColor={colors.text.placeholder}
               autoCapitalize="none"
               autoCorrect={false}
@@ -109,7 +112,7 @@ export default function Home() {
           <Pressable
             onPress={convert}
             disabled={!url.trim() || busy}
-            style={{ backgroundColor: url.trim() && !busy ? colors.brand.navy : "#9AA0AE" }}
+            style={{ backgroundColor: colors.brand.navy }}
             className="h-[52px] items-center justify-center"
           >
             <Tx tone="white" weight="bold" style={{ fontSize: 15 }}>
@@ -129,7 +132,11 @@ export default function Home() {
           {QUICK.map((q) => (
             <Pressable key={q.label} onPress={q.act}>
               <Card className="flex-row items-center gap-3 px-4 py-3.5">
-                <Feather name={q.icon} size={19} color={darkMode ? "#FFF" : colors.text.primary} />
+                {q.crown ? (
+                  <MaterialCommunityIcons name="crown-outline" size={19} color={darkMode ? "#FFF" : colors.text.primary} />
+                ) : (
+                  <Feather name={q.icon} size={19} color={darkMode ? "#FFF" : colors.text.primary} />
+                )}
                 <Tx weight="medium" style={{ fontSize: 14 }}>
                   {q.label}
                 </Tx>
@@ -149,7 +156,7 @@ export default function Home() {
             {recent.map((d) => (
               <Pressable key={d.id} onPress={() => router.push("/downloads")}>
                 <Card className="flex-row items-center gap-3 p-3">
-                  <Thumb tint="#FF0000" uri={d.thumb ? wsrv(d.thumb) : undefined} size={56} />
+                  <Thumb tint="#FF0000" uri={d.thumb ? wsrv(d.thumb) : undefined} localImage={d.demo ? demoThumbSource(d.demoThumbKey) : undefined} size={56} />
                   <View className="flex-1">
                     <Tx weight="bold" numberOfLines={1} style={{ fontSize: 14 }}>
                       {d.title || "Untitled video"}
@@ -163,7 +170,7 @@ export default function Home() {
             ))}
           </View>
         )}
-      </View>
+      </ScrollView>
     </Screen>
   );
 }

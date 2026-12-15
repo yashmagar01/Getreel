@@ -1,28 +1,28 @@
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useRef } from "react";
-import { Animated, Pressable, Share, Switch, View } from "react-native";
+import { Alert, Animated, Pressable, Share, Switch, useWindowDimensions, View } from "react-native";
 import { colors } from "../../shared/design-tokens";
 import { useApp } from "../store/useApp";
 import { IconBtn, Tx, VsButton, Wordmark, dark } from "./ui";
-import { soon } from "./ui";
 
 type RowIcon = React.ComponentProps<typeof Feather>["name"];
 const ROWS: { icon: RowIcon; label: string; go?: string; act?: () => void }[] = [
   { icon: "home", label: "Home", go: "/home" },
   { icon: "download", label: "Downloads", go: "/downloads" },
   { icon: "star", label: "Upgrade to Premium", go: "/premium" },
-  { icon: "info", label: "How to Use", act: () => soon("How to Use") },
-  { icon: "help-circle", label: "FAQ", act: () => soon("FAQ") },
-  { icon: "thumbs-up", label: "Rate Us", act: () => soon("Rate Us") },
-  { icon: "settings", label: "Setting", act: () => soon("Settings") },
-  { icon: "file-text", label: "About", act: () => soon("About") },
+  { icon: "info", label: "How to Use", go: "/help?tab=how" },
+  { icon: "help-circle", label: "FAQ", go: "/help?tab=faq" },
+  { icon: "thumbs-up", label: "Rate Us", act: () => Alert.alert("Enjoying VidSave?", "Thanks for trying the VidSave demo!") },
+  { icon: "settings", label: "Setting", go: "/help?tab=settings" },
+  { icon: "file-text", label: "About", go: "/help?tab=about" },
 ];
 
 // Custom slide-over (slide 16) — no drawer dep: hamburger modal only, no gestures.
 export function Drawer() {
   const { drawerOpen, setDrawerOpen, dark: darkMode, setDark } = useApp();
   const anim = useRef(new Animated.Value(0)).current;
+  const { width } = useWindowDimensions();
   useEffect(() => {
     Animated.timing(anim, { toValue: drawerOpen ? 1 : 0, duration: 220, useNativeDriver: true }).start();
   }, [drawerOpen]);
@@ -36,7 +36,7 @@ export function Drawer() {
       </Animated.View>
       <Animated.View
         style={{
-          transform: [{ translateX: anim.interpolate({ inputRange: [0, 1], outputRange: [-320, 0] }) }],
+          transform: [{ translateX: anim.interpolate({ inputRange: [0, 1], outputRange: [-(width * 0.84), 0] }) }],
           backgroundColor: darkMode ? dark.bg : "#FFFFFF",
         }}
         className="absolute bottom-0 left-0 top-0 w-[84%] rounded-r-[28px] p-5 pt-14"
@@ -50,7 +50,7 @@ export function Drawer() {
           </Tx>
           <IconBtn
             size={44}
-            onPress={() => Share.share({ message: "Getreel — download Instagram reels & YouTube videos instantly" })}
+            onPress={() => Share.share({ message: "VidSave — download Instagram videos, reels and stories" })}
           >
             <Feather name="share-2" size={18} color={darkMode ? "#FFF" : colors.text.primary} />
           </IconBtn>
@@ -91,8 +91,8 @@ export function Drawer() {
           </View>
         </View>
         <View className="mt-auto gap-2.5">
-          <VsButton title="Log In" onPress={() => soon("Login")} />
-          <VsButton title="Sign In" variant="outline" onPress={() => soon("Sign up")} />
+          <VsButton title="Log In" onPress={() => Alert.alert("No account needed", "Login will be available when account services are connected.")} />
+          <VsButton title="Sign In" variant="outline" onPress={() => Alert.alert("No account needed", "You can use the downloader without signing in.")} />
         </View>
       </Animated.View>
     </View>

@@ -1,6 +1,7 @@
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
-import { Alert, Image, Platform, Pressable, Text as RNText, ToastAndroid, View } from "react-native";
+import { Alert, Image, Platform, Pressable, StyleSheet, Text as RNText, ToastAndroid, View, type ImageSourcePropType } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { colors } from "../../shared/design-tokens";
@@ -66,6 +67,12 @@ export function Screen({ children, className = "" }: { children: ReactNode; clas
       style={darkMode ? { backgroundColor: D.bg } : undefined}
       className={`flex-1 ${darkMode ? "" : "bg-bg-primary"} ${className}`}
     >
+      <LinearGradient
+        pointerEvents="none"
+        colors={darkMode ? [D.bg, D.bg] : ["#E5EEFF", "#FFFFFF"]}
+        locations={[0, 0.78]}
+        style={StyleSheet.absoluteFill}
+      />
       {children}
     </SafeAreaView>
   );
@@ -151,29 +158,41 @@ export function IconBtn({
   );
 }
 
-// Getreel wordmark: "Get" dark + "Reel" blue (case-study lockup, Getreel name).
+// VidSave wordmark follows the case-study lockup: "Vid" navy + "Save" blue.
 export function Wordmark({ size = 17 }: { size?: number }) {
   return (
     <Tx weight="xbold" style={{ fontSize: size }}>
-      Get<Tx weight="xbold" tone="blue" style={{ fontSize: size }}>Reel</Tx>
+      Vid<Tx weight="xbold" tone="blue" style={{ fontSize: size }}>Save</Tx>
     </Tx>
   );
 }
 
-// Logo mark: blue squircle + download arrow (case-study slide 05, simplified, no asset).
+// Blue/white VidSave mark from the case-study wordmark and app icon.
 export function Logo({ size = 72 }: { size?: number }) {
   return (
-    <View
-      style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: colors.brand.solid }}
-      className="items-center justify-center"
-    >
-      <Feather name="arrow-down" size={size * 0.45} color="#FFFFFF" />
+    <View style={{ width: size, height: size * 0.72 }} className="items-center justify-center">
+      <View style={{ position: "absolute", left: 0, width: size * 0.68, height: size * 0.68, borderRadius: size * 0.34, backgroundColor: colors.brand.solid }} />
+      <View style={{ position: "absolute", right: 0, width: size * 0.68, height: size * 0.68, borderRadius: size * 0.34, backgroundColor: "#FFFFFF" }} />
+      <View style={{ width: size * 0.44, height: size * 0.44, borderRadius: size * 0.22, backgroundColor: colors.brand.solid }} className="items-center justify-center">
+        <Feather name="download" size={size * 0.24} color="#FFFFFF" />
+      </View>
     </View>
   );
 }
 
 // Placeholder thumb until the real thumbnail loads (uri = wsrv-proxied backend thumb).
-export function Thumb({ tint, size = 64, uri }: { tint: string; size?: number; uri?: string }) {
+const DEMO_THUMBNAILS: Record<string, ImageSourcePropType> = {
+  travel: require("../assets/images/demo-travel.png"),
+  food: require("../assets/images/demo-food.png"),
+  city: require("../assets/images/demo-city.png"),
+};
+
+export function demoThumbSource(key?: string): ImageSourcePropType | undefined {
+  return key ? DEMO_THUMBNAILS[key] : undefined;
+}
+
+export function Thumb({ tint, size = 64, uri, localImage }: { tint: string; size?: number; uri?: string; localImage?: ImageSourcePropType }) {
+  if (localImage) return <Image source={localImage} style={{ width: size, height: size, borderRadius: 14 }} resizeMode="cover" />;
   if (uri) return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: 14 }} />;
   return (
     <View
@@ -190,11 +209,11 @@ export function TopBar({ center }: { center: ReactNode }) {
   const darkMode = useApp((s) => s.dark);
   return (
     <View className="flex-row items-center justify-between px-5 pb-1 pt-2">
-      <IconBtn onPress={() => open(true)}>
+      <IconBtn size={40} onPress={() => open(true)}>
         <Feather name="menu" size={20} color={darkMode ? "#FFF" : colors.text.primary} />
       </IconBtn>
       {center}
-      <IconBtn onPress={() => router.push("/premium")}>
+      <IconBtn size={40} onPress={() => router.push("/premium")}>
         <MaterialCommunityIcons name="crown-outline" size={20} color={darkMode ? "#FFF" : colors.text.primary} />
       </IconBtn>
     </View>

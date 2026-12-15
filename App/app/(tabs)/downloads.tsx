@@ -1,8 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
-import { Card, Screen, Thumb, TopBar, Tx, dark, soon } from "../../components/ui";
+import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Card, demoThumbSource, Screen, Thumb, TopBar, Tx, dark } from "../../components/ui";
 import { useApp, type DownloadItem } from "../../store/useApp";
 import { formatMB, wsrv } from "../../lib/api";
 import { colors } from "../../../shared/design-tokens";
@@ -17,6 +17,7 @@ function Row({ item }: { item: DownloadItem }) {
   const setCurrent = useApp((s) => s.setCurrentPlayerId);
   const setPending = useApp((s) => s.setPending);
   const darkMode = useApp((s) => s.dark);
+  const removeDownload = useApp((s) => s.removeDownload);
   const open = () => {
     setCurrent(item.id);
     router.push("/player");
@@ -27,16 +28,18 @@ function Row({ item }: { item: DownloadItem }) {
       platform: item.platform,
       title: item.title || "Untitled video",
       desc: item.desc || item.url,
+      demo: item.demo,
       thumb: item.thumb,
       author: item.author,
       duration: item.duration,
+      demoThumbKey: item.demoThumbKey,
     });
     router.push("/video-found");
   };
   return (
     <Pressable onPress={open}>
       <Card className="flex-row items-center gap-3 p-3">
-        <Thumb tint="#FF0000" uri={item.thumb ? wsrv(item.thumb) : undefined} size={60} />
+        <Thumb tint="#FF0000" uri={item.thumb ? wsrv(item.thumb) : undefined} localImage={item.demo ? demoThumbSource(item.demoThumbKey) : undefined} size={60} />
         <View className="flex-1">
           <Tx weight="bold" numberOfLines={1} style={{ fontSize: 14 }}>
             {item.title || "Untitled video"}
@@ -62,20 +65,23 @@ function Row({ item }: { item: DownloadItem }) {
             </Tx>
           ) : (
             <Tx tone="secondary" style={{ fontSize: 12 }} className="mt-0.5">
-              {formatMB(item.size) ?? "Saved to gallery"}
+              {item.demo ? "Demo preview · no file saved" : formatMB(item.size) ?? "Saved to gallery"}
             </Tx>
           )}
         </View>
         {item.status === "downloading" ? (
-          <Pressable onPress={() => soon("Pause & resume")}>
+          <Pressable onPress={(event) => { event.stopPropagation(); Alert.alert("Download in progress", "Pause and resume will be available with the connected download service."); }}>
             <Feather name="pause-circle" size={22} color={colors.text.muted} />
           </Pressable>
         ) : item.status === "failed" ? (
-          <Pressable onPress={retry}>
+          <Pressable onPress={(event) => { event.stopPropagation(); retry(); }}>
             <Feather name="rotate-ccw" size={20} color={colors.accent.red} />
           </Pressable>
         ) : (
-          <Pressable onPress={() => soon("Options")}>
+          <Pressable onPress={(event) => { event.stopPropagation(); Alert.alert(item.title || "Download options", "Choose an action", [
+            { text: "Cancel", style: "cancel" },
+            { text: "Remove from list", style: "destructive", onPress: () => removeDownload(item.id) },
+          ]); }}>
             <Feather name="more-vertical" size={20} color={darkMode ? dark.sub : colors.text.muted} />
           </Pressable>
         )}
@@ -101,7 +107,7 @@ export default function Downloads() {
           </Tx>
         }
       />
-      <View className="mt-2 flex-1 px-5 pb-32">
+      <ScrollView className="mt-2 flex-1 px-5" contentContainerStyle={{ paddingBottom: 120 }}>
         <View className="flex-row gap-2.5">
           {FILTERS.map((f) => {
             const active = filter === f;
@@ -141,7 +147,7 @@ export default function Downloads() {
             </View>
           ))
         )}
-      </View>
+      </ScrollView>
     </Screen>
   );
 }

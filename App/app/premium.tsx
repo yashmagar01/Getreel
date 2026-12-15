@@ -2,7 +2,8 @@ import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Card, IconBtn, Tx, VsButton } from "../components/ui";
+import { LinearGradient } from "expo-linear-gradient";
+import { Card, Tx, VsButton } from "../components/ui";
 import { useApp } from "../store/useApp";
 import { haptics } from "../lib/download";
 // Static plan content (case-study slide 18) — prices change only when billing ships.
@@ -24,6 +25,7 @@ import { colors } from "../../shared/design-tokens";
 // Premium sheet (slide 18): features card, plans, Continue → success.
 export default function Premium() {
   const [plan, setPlan] = useState("y");
+  // The case study opens this section in its compact state with "Show All" visible.
   const [showAll, setShowAll] = useState(false);
   const upgrade = useApp((s) => s.upgrade);
   const darkMode = useApp((s) => s.dark);
@@ -33,17 +35,27 @@ export default function Premium() {
     <View className="flex-1 justify-end">
       <Pressable onPress={close} className="absolute inset-0 bg-black/40" />
       <View className="items-center">
-        <IconBtn navy size={48} onPress={close}>
-          <Feather name="x" size={22} color="#FFFFFF" />
-        </IconBtn>
-        <Card className="mt-[-24px] w-full rounded-[28px] p-5 pb-8">
+        <View style={{ zIndex: 5, elevation: 5 }}>
+          <Pressable
+            onPress={close}
+            style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.brand.navy, alignItems: "center", justifyContent: "center" }}
+          >
+            <Feather name="x" size={22} color="#FFFFFF" />
+          </Pressable>
+        </View>
+        <Card className="mt-2 w-full rounded-[28px] p-5 pb-8">
           <View className="flex-row items-center justify-center gap-1.5">
             <Tx weight="xbold" style={{ fontSize: 17 }}>
               Upgrade to Premium
             </Tx>
             <Feather name="info" size={16} color={colors.text.muted} />
           </View>
-          <View style={{ backgroundColor: colors.brand.navy }} className="mt-4 rounded-[20px] p-4">
+          <LinearGradient
+            colors={[colors.brand.navy, colors.brand.solid]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={{ borderRadius: 20, padding: 16, marginTop: 16 }}
+          >
             <Tx tone="white" weight="xbold" style={{ fontSize: 16 }}>
               Features List
             </Tx>
@@ -62,7 +74,7 @@ export default function Premium() {
                 </Tx>
               </Pressable>
             </View>
-          </View>
+          </LinearGradient>
           <View className="mt-3 gap-2.5">
             {PLANS.map((p) => {
               const active = plan === p.id;
@@ -102,6 +114,9 @@ export default function Premium() {
             })}
           </View>
           <View className="mt-4">
+            <Tx tone="secondary" style={{ fontSize: 12, textAlign: "center" }} className="mb-3">
+              Demo only · billing isn’t connected
+            </Tx>
             <VsButton
               title="Continue"
               onPress={() => {

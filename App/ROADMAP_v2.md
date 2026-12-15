@@ -1,5 +1,7 @@
 # VidSave Mobile — Plan v3 (supersedes v2)
 
+> Historical plan; some constraints below are superseded by the current VidSave app. See [README.md](README.md) for implemented screens, demo behavior, and current backend contracts.
+
 > **Mission:** Getreel YouTube downloader — any quality, zero credentials. UI built
 > completely per `Dribbble_Case_Study` (VidSave concept by Dipu Paul). Zero AI
 > features, zero Instagram. Backend reused as-is; no backend changes in any phase.
