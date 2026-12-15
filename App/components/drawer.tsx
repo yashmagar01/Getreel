@@ -13,7 +13,7 @@ const ROWS: { icon: RowIcon; label: string; go?: string; act?: () => void }[] = 
   { icon: "star", label: "Upgrade to Premium", go: "/premium" },
   { icon: "info", label: "How to Use", go: "/help?tab=how" },
   { icon: "help-circle", label: "FAQ", go: "/help?tab=faq" },
-  { icon: "thumbs-up", label: "Rate Us", act: () => Alert.alert("Enjoying VidSave?", "Thanks for trying the VidSave demo!") },
+  { icon: "thumbs-up", label: "Rate Us", act: () => Alert.alert("Enjoying Getreel?", "Thanks for using Getreel!") },
   { icon: "settings", label: "Setting", go: "/help?tab=settings" },
   { icon: "file-text", label: "About", go: "/help?tab=about" },
 ];
@@ -50,7 +50,7 @@ export function Drawer() {
           </Tx>
           <IconBtn
             size={44}
-            onPress={() => Share.share({ message: "VidSave — download Instagram videos, reels and stories" })}
+            onPress={() => Share.share({ message: "Getreel — download videos, reels and discover creator resources" })}
           >
             <Feather name="share-2" size={18} color={darkMode ? "#FFF" : colors.text.primary} />
           </IconBtn>

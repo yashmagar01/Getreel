@@ -158,11 +158,11 @@ export function IconBtn({
   );
 }
 
-// VidSave wordmark follows the case-study lockup: "Vid" navy + "Save" blue.
+// Getreel wordmark follows the case-study lockup: "Get" navy + "reel" blue.
 export function Wordmark({ size = 17 }: { size?: number }) {
   return (
     <Tx weight="xbold" style={{ fontSize: size }}>
-      Vid<Tx weight="xbold" tone="blue" style={{ fontSize: size }}>Save</Tx>
+      Get<Tx weight="xbold" tone="blue" style={{ fontSize: size }}>reel</Tx>
     </Tx>
   );
 }

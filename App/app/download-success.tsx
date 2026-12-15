@@ -55,7 +55,7 @@ export default function DownloadSuccess() {
             ? "Demo only — connect a download backend to save the actual video"
             : item.inGallery === false
             ? "In-app only — gallery export needs updated Expo Go"
-            : "Find it in Gallery › VidSave album"}
+            : "Find it in Gallery › Getreel album"}
         </Tx>
       </Card>
       <View className="mt-auto gap-2.5 pb-8">

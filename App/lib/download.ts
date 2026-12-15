@@ -31,8 +31,8 @@ export async function saveToGallery(uri: string) {
   if (status !== "granted") throw new Error("Gallery permission denied");
   const asset = await MediaLibrary.createAssetAsync(uri);
   try {
-    // Keep exported videos grouped under the app's case-study name.
-    await MediaLibrary.createAlbumAsync("VidSave", asset, false);
+    // Keep exported videos grouped under the Getreel gallery album.
+    await MediaLibrary.createAlbumAsync("Getreel", asset, false);
   } catch {}
   await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   return asset;

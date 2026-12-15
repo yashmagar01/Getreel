@@ -9,7 +9,7 @@ import { colors } from "../../shared/design-tokens";
 const FAQ = [
   ["How do I download a video?", "Copy a supported video link, paste it on Home, choose a quality, then tap Downloads."],
   ["Which links are supported?", "The demo recognizes YouTube, Instagram Reels and TikTok links. Live YouTube downloads need a connected backend; Instagram and TikTok are preview-only until their services are integrated."],
-  ["Where are my downloads saved?", "Real downloads are saved to the VidSave album when gallery access is available. Demo downloads are preview records only."],
+  ["Where are my downloads saved?", "Real downloads are saved to the Getreel album when gallery access is available. Demo downloads are preview records only."],
   ["Can I watch videos offline?", "Downloaded files can be played from the Player screen. Demo records do not contain media files."],
 ];
 
@@ -19,7 +19,7 @@ export default function Help() {
   const dark = useApp((s) => s.dark);
   const setDark = useApp((s) => s.setDark);
   const clearHistory = useApp((s) => s.clearHistory);
-  const title = tab === "how" ? "How to Use" : tab === "faq" ? "FAQ" : tab === "settings" ? "Settings" : "About VidSave";
+  const title = tab === "how" ? "How to Use" : tab === "faq" ? "FAQ" : tab === "settings" ? "Settings" : "About Getreel";
   return (
     <Screen>
       <View className="flex-row items-center gap-3 px-5 pb-3 pt-2">
@@ -67,12 +67,12 @@ export default function Help() {
         {tab === "about" || !tab ? (
           <View className="items-center pt-8">
             <Logo size={80} />
-            <Tx weight="xbold" style={{ fontSize: 23 }} className="mt-4">Vid<Tx tone="blue" weight="xbold">Save</Tx></Tx>
+            <Tx weight="xbold" style={{ fontSize: 23 }} className="mt-4">Get<Tx tone="blue" weight="xbold">reel</Tx></Tx>
             <Tx tone="secondary" style={{ fontSize: 13 }} className="mt-1">Video Download App · Version 1.0</Tx>
             <Card className="mt-6 w-full p-4"><Tx tone="secondary" style={{ fontSize: 13, lineHeight: 20 }}>A simple place to preview, save and manage your favorite videos. Use only with content you have permission to download.</Tx></Card>
           </View>
         ) : null}
-        {tab !== "settings" && tab !== "faq" && tab !== "how" && tab !== "about" ? <View className="mt-6"><VsButton title="Back to VidSave" onPress={() => router.back()} /></View> : null}
+        {tab !== "settings" && tab !== "faq" && tab !== "how" && tab !== "about" ? <View className="mt-6"><VsButton title="Back to Getreel" onPress={() => router.back()} /></View> : null}
       </ScrollView>
     </Screen>
   );

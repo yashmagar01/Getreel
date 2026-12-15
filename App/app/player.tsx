@@ -125,8 +125,8 @@ function LoadedPlayer({
       <View className="mt-3 flex-row justify-between">
         {(
           [
-            { icon: "share-2", act: () => Share.share({ message: `Watch ${title} via VidSave` }) },
-            { icon: "download", act: () => Alert.alert("Save to Gallery", demo ? "This is a demo preview. Connect a backend to save the video file." : "The saved video is available in the VidSave album.") },
+            { icon: "share-2", act: () => Share.share({ message: `Watch ${title} via Getreel` }) },
+            { icon: "download", act: () => Alert.alert("Save to Gallery", demo ? "This is a demo preview. Connect a backend to save the video file." : "The saved media is available in the Getreel album.") },
             { icon: "film", act: () => Alert.alert("Video details", `${title}\n${author}\n${duration ? `${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, "0")}` : "Duration unavailable"}`) },
             { icon: "music", act: () => Alert.alert("Audio only", "Choose Audio only from the quality list when you fetch a video.") },
             { icon: "copy", act: async () => { await Clipboard.setStringAsync(url); Alert.alert("Link copied", "Video link copied to clipboard."); } },
