@@ -170,8 +170,9 @@ export const useApp = create<AppState>()(
           history: stripLegacyDemoHistory(state.history),
         };
       },
-      onRehydrateStorage: () => (state) => {
-        if (state) {
+      onRehydrateStorage: () => (state, error) => {
+        try {
+          if (error || !state) return;
           const cleaned = stripLegacyDemoHistory(state.history).map((item) => {
             if (item.status === "downloading" || item.status === "queued") {
               return { ...item, status: "failed" as const, progress: 0 };
@@ -183,7 +184,9 @@ export const useApp = create<AppState>()(
             return item;
           });
           useApp.setState({ history: cleaned });
-          state.setHasHydrated(true);
+        } catch {
+        } finally {
+          useApp.setState({ hasHydrated: true });
         }
       },
       partialize: (s): Persisted => ({

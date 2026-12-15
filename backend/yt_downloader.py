@@ -132,8 +132,8 @@ if BIN_DIR not in os.environ.get("PATH", ""):
 
 
 def _safe_filename(title: str, max_len: int = 100) -> str:
-    """Strip characters that are illegal in filenames."""
-    return re.sub(r'[\\/*?:"<>|]', "_", title).strip()[:max_len] or "youtube_download"
+    """Strip characters that are illegal in filenames or Android file URIs."""
+    return re.sub(r'[\\/*?:"<>|\[\]]', "_", title).strip()[:max_len] or "youtube_download"
 
 
 def _has_youtube_cookies(path: str) -> bool:

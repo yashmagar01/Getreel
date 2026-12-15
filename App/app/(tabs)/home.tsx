@@ -1,7 +1,7 @@
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Card, Screen, Thumb, TopBar, Tx, Wordmark } from "../../components/ui";
 import { useApp } from "../../store/useApp";
@@ -18,7 +18,13 @@ const QUICK: { icon: React.ComponentProps<typeof Feather>["name"]; crown?: boole
 
 // Home: supported links → metadata preview → Video Found sheet.
 export default function Home() {
+  const params = useLocalSearchParams<{ url?: string }>();
   const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (typeof params.url === "string" && params.url.trim()) {
+      setUrl(params.url.trim());
+    }
+  }, [params.url]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const pushRecent = useApp((s) => s.pushRecent);

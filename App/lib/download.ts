@@ -28,9 +28,12 @@ export async function saveToGallery(uri: string) {
   const { status } = await MediaLibrary.requestPermissionsAsync(true);
   if (status !== "granted") throw new Error("Gallery permission denied");
   const asset = await MediaLibrary.createAssetAsync(uri);
-  try {
-    await MediaLibrary.createAlbumAsync("Getreel", asset, false);
-  } catch {}
+  const isVideo = /\.(mp4|mov|mkv|webm)$/i.test(uri);
+  if (!isVideo) {
+    try {
+      await MediaLibrary.createAlbumAsync("Getreel", asset, false);
+    } catch {}
+  }
   await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   return asset;
 }
@@ -78,13 +81,20 @@ export function deleteLocalFile(uri?: string) {
   } catch {}
 }
 
-/** Filenames from video titles — strip illegal chars, cap length. */
+/** Filenames from media titles or Content-Disposition — strip illegal/URI-unsafe chars, cap length. */
 export function safeName(title: string, ext: string) {
   const base = title
-    .replace(/[\\/:*?"<>|#%&{}$!'@+=`~]/g, "")
-    .trim()
+    .replace(/[\\/:*?"<>|#%&{}$!'@+=`~\[\]\s]+/g, "_")
+    .replace(/^_+|_+$/g, "")
     .slice(0, 80);
   return `${base || "media"}${ext}`;
+}
+
+function sanitizeHeaderFilename(raw: string): string {
+  const dot = raw.lastIndexOf(".");
+  const stem = dot > 0 ? raw.slice(0, dot) : raw;
+  const ext = dot > 0 ? raw.slice(dot).replace(/[^A-Za-z0-9.]/g, "") : "";
+  return safeName(stem, ext || ".bin");
 }
 
 function throttleProgress(on?: (p: DownloadProgress) => void) {
@@ -134,7 +144,8 @@ async function streamPostToDisk(
   }
 
   const disp = res.headers.get("Content-Disposition");
-  const name = disp?.match(/filename="?([^";]+)"?/)?.[1] ?? fallbackFilename;
+  const rawName = disp?.match(/filename="?([^";]+)"?/)?.[1];
+  const name = rawName ? sanitizeHeaderFilename(rawName) : fallbackFilename;
   const total = Number(res.headers.get("Content-Length") ?? -1);
   const mediaType = res.headers.get("Content-Type") || "application/octet-stream";
   const mediaCount = Number(res.headers.get("X-Getreel-Media-Count") ?? "1") || 1;

@@ -4,6 +4,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { Alert, Image, Pressable, ScrollView, Share, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { IconBtn, Screen, Thumb, Tx, VsButton } from "../components/ui";
+import { saveToGallery } from "../lib/download";
 import { useApp, type MediaKind } from "../store/useApp";
 import { wsrv } from "../lib/api";
 import { colors } from "../../shared/design-tokens";
@@ -128,7 +129,21 @@ function LoadedPlayer({
         {(
           [
             { icon: "share-2", act: () => Share.share({ message: `Watch ${title} via Getreel\n${url}` }) },
-            { icon: "download", act: () => Alert.alert("Save to Gallery", "Exported media is saved in the Getreel album when gallery permission is granted.") },
+            {
+              icon: "download",
+              act: async () => {
+                if (!localUri) {
+                  Alert.alert("Unavailable", "No local file found to export.");
+                  return;
+                }
+                try {
+                  await saveToGallery(localUri);
+                  Alert.alert("Saved to Gallery", "Added to your phone's Movies / Gallery.");
+                } catch (e) {
+                  Alert.alert("Gallery export failed", e instanceof Error ? e.message : "Permission denied.");
+                }
+              },
+            },
             { icon: "film", act: () => Alert.alert("Media details", `${title}\n${author}\n${duration ? `${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, "0")}` : "Duration unavailable"}`) },
             { icon: "music", act: () => Alert.alert("Audio only", "Choose Audio only from the format list when fetching a video or Reel.") },
             { icon: "copy", act: async () => { await Clipboard.setStringAsync(url); Alert.alert("Link copied", "Media link copied to clipboard."); } },
