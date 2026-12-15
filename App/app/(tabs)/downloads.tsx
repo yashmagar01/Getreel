@@ -16,6 +16,7 @@ function dayLabel(at: number) {
 function Row({ item }: { item: DownloadItem }) {
   const setCurrent = useApp((s) => s.setCurrentPlayerId);
   const setPending = useApp((s) => s.setPending);
+  const setActiveResourceUrl = useApp((s) => s.setActiveResourceUrl);
   const darkMode = useApp((s) => s.dark);
   const removeDownload = useApp((s) => s.removeDownload);
   const open = () => {
@@ -65,7 +66,11 @@ function Row({ item }: { item: DownloadItem }) {
             </Tx>
           ) : (
             <Tx tone="secondary" style={{ fontSize: 12 }} className="mt-0.5">
-              {item.demo ? "Demo preview · no file saved" : formatMB(item.size) ?? "Saved to gallery"}
+              {item.demo
+                ? "Demo preview · no file saved"
+                : item.partialNote
+                ? item.partialNote
+                : formatMB(item.size) ?? "Saved locally"}
             </Tx>
           )}
         </View>
@@ -78,10 +83,25 @@ function Row({ item }: { item: DownloadItem }) {
             <Feather name="rotate-ccw" size={20} color={colors.accent.red} />
           </Pressable>
         ) : (
-          <Pressable onPress={(event) => { event.stopPropagation(); Alert.alert(item.title || "Download options", "Choose an action", [
-            { text: "Cancel", style: "cancel" },
-            { text: "Remove from list", style: "destructive", onPress: () => removeDownload(item.id) },
-          ]); }}>
+          <Pressable onPress={(event) => {
+            event.stopPropagation();
+            const actions: { text: string; style?: "cancel" | "destructive"; onPress?: () => void }[] = [
+              { text: "Cancel", style: "cancel" },
+              ...(item.platform === "instagram" && !item.demo
+                ? [
+                    {
+                      text: "Discover Resources",
+                      onPress: () => {
+                        setActiveResourceUrl(item.url);
+                        router.push("/resource-discovery" as any);
+                      },
+                    },
+                  ]
+                : []),
+              { text: "Remove & delete file", style: "destructive", onPress: () => removeDownload(item.id) },
+            ];
+            Alert.alert(item.title || "Download options", "Choose an action", actions);
+          }}>
             <Feather name="more-vertical" size={20} color={darkMode ? dark.sub : colors.text.muted} />
           </Pressable>
         )}

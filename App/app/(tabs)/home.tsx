@@ -6,7 +6,7 @@ import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Card, demoThumbSource, Screen, Thumb, TopBar, Tx, Wordmark } from "../../components/ui";
 import { useApp } from "../../store/useApp";
 import { pasteUrl, haptics } from "../../lib/download";
-import { backendConfigured, detectPlatform, wsrv, ytInfo } from "../../lib/api";
+import { backendConfigured, detectPlatform, igInfo, wsrv, ytInfo } from "../../lib/api";
 import { colors } from "../../../shared/design-tokens";
 
 const QUICK: { icon: React.ComponentProps<typeof Feather>["name"]; crown?: boolean; label: string; act: () => void }[] = [
@@ -43,25 +43,45 @@ export default function Home() {
       const platform = detectPlatform(t);
       const demoThumbs = ["travel", "food", "city"] as const;
       const demoThumbKey = demoThumbs[Array.from(t).reduce((sum, char) => sum + char.charCodeAt(0), 0) % demoThumbs.length];
-      const m = demoMode || platform !== "youtube"
-        ? {
-            title: t.includes("instagram") ? "Instagram Reel preview" : t.includes("tiktok") ? "TikTok video preview" : "YouTube video preview",
-            uploader: "Demo creator",
-            thumbnail: undefined,
-            duration: 24,
-          }
-        : await ytInfo(t);
-      setPending({
-        url: t,
-        platform: platform ?? "youtube",
-        title: m.title || "YouTube video",
-        desc: m.uploader || "YouTube",
-        demo: demoMode || platform !== "youtube",
-        author: m.uploader || "Instagram creator",
-        thumb: m.thumbnail ?? undefined,
-        duration: m.duration ?? undefined,
-        demoThumbKey: demoMode || platform !== "youtube" ? demoThumbKey : undefined,
-      });
+
+      if (demoMode || platform === "tiktok" || !platform) {
+        setPending({
+          url: t,
+          platform: platform ?? "youtube",
+          title: t.includes("instagram") ? "Instagram Reel preview" : t.includes("tiktok") ? "TikTok video preview" : "YouTube video preview",
+          desc: "Demo creator",
+          demo: true,
+          author: "Demo creator",
+          duration: 24,
+          demoThumbKey,
+        });
+      } else if (platform === "instagram") {
+        const m = await igInfo(t);
+        setPending({
+          url: t,
+          platform: "instagram",
+          title: m.title || `Instagram ${m.media_type}`,
+          desc: m.uploader ? `@${m.uploader} · ${m.media_type}` : `Instagram · ${m.media_type}`,
+          demo: false,
+          author: m.uploader || "Instagram creator",
+          thumb: m.thumbnail ?? undefined,
+          duration: m.duration ?? undefined,
+          igMeta: m,
+        });
+      } else {
+        const m = await ytInfo(t);
+        setPending({
+          url: t,
+          platform: "youtube",
+          title: m.title || "YouTube video",
+          desc: m.uploader || (m.is_short ? "YouTube Shorts" : "YouTube"),
+          demo: false,
+          author: m.uploader || "YouTube creator",
+          thumb: m.thumbnail ?? undefined,
+          duration: m.duration ?? undefined,
+          availableQualities: m.available_qualities,
+        });
+      }
       router.push("/video-found");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't fetch video info.");

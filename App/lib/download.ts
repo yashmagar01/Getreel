@@ -1,11 +1,9 @@
 import { File, Paths } from "expo-file-system";
 import * as Haptics from "expo-haptics";
 import { fetch } from "expo/fetch";
-import { apiBase, type YtQuality } from "./api";
+import { apiBase, type IgFormat, type YtQuality } from "./api";
 
-// ponytail: legacy API binds the OLD native module (present in older Expo Go),
-// the new index requires ExpoMediaLibraryNext (SDK 57 Go only). Lazy so a missing
-// module fails only at save time, never at screen render.
+// Lazy so a missing native module fails only at save time, never at screen render.
 function getMediaLibrary(): typeof import("expo-media-library/legacy") {
   try {
     return require("expo-media-library/legacy");
@@ -14,28 +12,38 @@ function getMediaLibrary(): typeof import("expo-media-library/legacy") {
   }
 }
 
-// ponytail: ARCHITECTURAL CONSTRAINT — never buffer video bytes in JS/RN bridge
-// memory (no base64/readAsString on media files; 4K = OOM crash). Stream
-// direct-to-disk, then hand the OS gallery a file URI. Touching this pattern
-// needs explicit sign-off. (ROADMAP_v2 §4)
-
 export type DownloadProgress = { bytesWritten: number; totalBytes: number };
 
-/** Gallery save shared by video + thumbnail paths (permission + success haptic in one place). */
+export type StreamResult = {
+  file: File;
+  mediaType: string;
+  mediaCount: number;
+  expectedCount: number;
+  partial: boolean;
+};
+
+/** Gallery save shared by video + photo + thumbnail paths. */
 export async function saveToGallery(uri: string) {
   const MediaLibrary = getMediaLibrary();
-  // ponytail: write-only — Expo Go can't grant full (read) library access on modern
-  // Android, but contributing new files needs no read permission. Full read stays a
-  // dev-build feature; we never list the library, so nothing is lost.
   const { status } = await MediaLibrary.requestPermissionsAsync(true);
   if (status !== "granted") throw new Error("Gallery permission denied");
   const asset = await MediaLibrary.createAssetAsync(uri);
   try {
-    // Keep exported videos grouped under the Getreel gallery album.
     await MediaLibrary.createAlbumAsync("Getreel", asset, false);
   } catch {}
   await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   return asset;
+}
+
+/** Delete a locally cached media file when removing a download record. */
+export function deleteLocalFile(uri?: string) {
+  if (!uri) return;
+  try {
+    const file = new File(uri);
+    if (file.exists) {
+      file.delete();
+    }
+  } catch {}
 }
 
 /** Filenames from video titles — strip illegal chars, cap length. */
@@ -44,10 +52,9 @@ export function safeName(title: string, ext: string) {
     .replace(/[\\/:*?"<>|#%&{}$!'@+=`~]/g, "")
     .trim()
     .slice(0, 80);
-  return `${base || "video"}${ext}`;
+  return `${base || "media"}${ext}`;
 }
 
-// ponytail: progress fires per chunk — throttle store writes to ~256KB steps.
 function throttleProgress(on?: (p: DownloadProgress) => void) {
   let last = -1;
   return (bytesWritten: number, totalBytes: number) => {
@@ -60,64 +67,129 @@ function throttleProgress(on?: (p: DownloadProgress) => void) {
 }
 
 /**
- * YT endpoint streams the file from a POST (no token) — native download tasks are
- * GET-only, so pump response chunks straight to disk via FileHandle. One chunk in
- * memory at a time: same OOM profile as the native path, zero backend changes.
+ * Stream a POST media response straight to disk via FileHandle.
+ * Never buffers full media bytes in React Native memory.
  */
-export async function downloadYoutubeStream(
-  url: string,
-  quality: YtQuality,
-  filename: string,
-  onProgress?: (p: DownloadProgress) => void
-) {
+async function streamPostToDisk(
+  endpoint: string,
+  payload: object,
+  fallbackFilename: string,
+  onProgress?: (p: DownloadProgress) => void,
+  signal?: AbortSignal
+): Promise<StreamResult> {
   const base = apiBase();
-  await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); // Download Start = Heavy (§5)
+  await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
   let res: Response;
   try {
-    res = await fetch(`${base}/api/youtube/download`, {
+    res = await fetch(`${base}${endpoint}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, quality }),
+      body: JSON.stringify(payload),
+      signal,
     });
-  } catch {
+  } catch (e) {
+    if (e instanceof Error && e.name === "AbortError") {
+      throw new Error("Download cancelled.");
+    }
     throw new Error("Can't reach backend — is it running and on the same Wi-Fi?");
   }
   if (!res.ok) {
-    let detail = "YouTube download failed";
+    let detail = "Download failed";
     try {
       detail = (await res.json()).detail || detail;
     } catch {}
     throw new Error(detail);
   }
+
   const disp = res.headers.get("Content-Disposition");
-  const name = disp?.match(/filename="?([^";]+)"?/)?.[1] ?? filename;
+  const name = disp?.match(/filename="?([^";]+)"?/)?.[1] ?? fallbackFilename;
   const total = Number(res.headers.get("Content-Length") ?? -1);
+  const mediaType = res.headers.get("Content-Type") || "application/octet-stream";
+  const mediaCount = Number(res.headers.get("X-Getreel-Media-Count") ?? "1") || 1;
+  const expectedCount = Number(res.headers.get("X-Getreel-Expected-Count") ?? String(mediaCount)) || mediaCount;
+  const partial = res.headers.get("X-Getreel-Partial") === "true";
+
   if (!res.body) throw new Error("Streaming unsupported on this device — try again.");
-  const dest = new File(Paths.cache, "getreel", name);
+
+  const dest = new File(Paths.cache, "getreel", `${Date.now()}_${name}`);
   dest.parentDirectory.create({ intermediates: true, idempotent: true });
   if (dest.exists) dest.delete();
+
   const emit = throttleProgress(onProgress);
   const reader = res.body.getReader();
   const handle = dest.open();
   let written = 0;
+  let failed = false;
+
   try {
     for (;;) {
+      if (signal?.aborted) {
+        failed = true;
+        throw new Error("Download cancelled.");
+      }
       const { done, value } = await reader.read();
       if (done) break;
       if (value) {
-        handle.writeBytes(value);
+        try {
+          handle.writeBytes(value);
+        } catch {
+          failed = true;
+          throw new Error("Insufficient storage space or write error on device.");
+        }
         written += value.length;
         emit(written, total);
       }
     }
+  } catch (err) {
+    failed = true;
+    throw err;
   } finally {
     handle.close();
     try {
       reader.releaseLock();
     } catch {}
+    if (failed && dest.exists) {
+      try {
+        dest.delete();
+      } catch {}
+    }
   }
   emit(written, written);
-  return dest;
+  return { file: dest, mediaType, mediaCount, expectedCount, partial };
+}
+
+export async function downloadYoutubeStream(
+  url: string,
+  quality: YtQuality,
+  filename: string,
+  onProgress?: (p: DownloadProgress) => void,
+  signal?: AbortSignal
+): Promise<File> {
+  const result = await streamPostToDisk(
+    "/api/mobile/youtube/download",
+    { url, quality },
+    filename,
+    onProgress,
+    signal
+  );
+  return result.file;
+}
+
+export async function downloadInstagramStream(
+  url: string,
+  format: IgFormat,
+  filename: string,
+  itemIndex?: number,
+  onProgress?: (p: DownloadProgress) => void,
+  signal?: AbortSignal
+): Promise<StreamResult> {
+  return streamPostToDisk(
+    "/api/mobile/instagram/download",
+    { url, format, ...(itemIndex ? { item_index: itemIndex } : {}) },
+    filename,
+    onProgress,
+    signal
+  );
 }
 
 /** Thumbnail JPG: plain GET, so the native download task handles it. Caller saves to gallery. */
@@ -127,7 +199,7 @@ export async function downloadThumbnail(
   onProgress?: (p: DownloadProgress) => void
 ) {
   await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-  const dest = new File(Paths.cache, "getreel", filename);
+  const dest = new File(Paths.cache, "getreel", `${Date.now()}_${filename}`);
   dest.parentDirectory.create({ intermediates: true, idempotent: true });
   if (dest.exists) dest.delete();
   const emit = throttleProgress(onProgress);
@@ -137,12 +209,10 @@ export async function downloadThumbnail(
   return out;
 }
 
-// Haptic map (§5): Fetch = Medium, Download Start = Heavy (above), Success/Error = notification.
+// Haptic map: Fetch = Medium, Download Start = Heavy (above), Success/Error = notification.
 export const haptics = {
   fetch: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
   error: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
 };
 
-// Clipboard fast-paste for the Home URL input (§3) — one-liner kept here so every
-// caller shares null-safe behavior instead of re-implementing it.
 export { getStringAsync as pasteUrl } from "expo-clipboard";

@@ -1,9 +1,11 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { Platform } from "../lib/api";
+import type { IgMeta, Platform, ResourceCandidate, YtQualityOption } from "../lib/api";
+import { deleteLocalFile } from "../lib/download";
 
 export type DownloadStatus = "queued" | "downloading" | "complete" | "failed";
+export type MediaKind = "video" | "audio" | "image" | "zip" | "pdf";
 
 export type DownloadItem = {
   id: string;
@@ -17,12 +19,21 @@ export type DownloadItem = {
   author?: string;
   localUri?: string;
   size?: number;
-  bytes?: number; // downloaded so far — live progress (YT sends no total upfront)
-  inGallery?: boolean; // false = file plays in-app, gallery export failed (old Expo Go)
-  demo?: boolean; // local preview record; no media file is written
+  bytes?: number;
+  inGallery?: boolean;
+  mediaKind?: MediaKind;
+  partial?: boolean;
+  partialNote?: string;
+  demo?: boolean;
   demoThumbKey?: "travel" | "food" | "city";
   duration?: number | null;
   at: number;
+};
+
+export type SavedResource = ResourceCandidate & {
+  reelUrl: string;
+  reelTitle?: string;
+  savedAt: number;
 };
 
 /** Metadata resolved by Convert — Video Found sheet consumes it, then it clears. */
@@ -36,10 +47,10 @@ export type Pending = {
   author?: string;
   duration?: number | null;
   demoThumbKey?: "travel" | "food" | "city";
+  availableQualities?: YtQualityOption[];
+  igMeta?: IgMeta;
 };
 
-// Local preview items fill the list-heavy case-study screens on a fresh install.
-// They are clearly marked as demos and never represent saved media files.
 const seededAt = Date.now();
 const previewHistory: DownloadItem[] = [
   {
@@ -103,13 +114,21 @@ const previewHistory: DownloadItem[] = [
 type AppState = {
   recentUrls: string[];
   history: DownloadItem[];
+  savedResources: SavedResource[];
   pushRecent: (url: string) => void;
   upsertHistory: (item: DownloadItem) => void;
   clearHistory: () => void;
   removeDownload: (id: string) => void;
+  findExistingDownload: (url: string) => DownloadItem | undefined;
+  saveResource: (res: SavedResource) => void;
+  removeSavedResource: (url: string) => void;
   pending: Pending | null;
   setPending: (p: Pending) => void;
   clearPending: () => void;
+  activeResourceUrl: string | null;
+  setActiveResourceUrl: (url: string | null) => void;
+  selectedResource: (ResourceCandidate & { reelUrl?: string; reelTitle?: string }) | null;
+  setSelectedResource: (res: (ResourceCandidate & { reelUrl?: string; reelTitle?: string }) | null) => void;
   currentPlayerId: string | null;
   setCurrentPlayerId: (id: string | null) => void;
   drawerOpen: boolean;
@@ -124,23 +143,49 @@ type AppState = {
   upgrade: () => void;
 };
 
-type Persisted = Pick<AppState, "recentUrls" | "history" | "dark" | "hasSeenOnboarding" | "isPremium">;
+type Persisted = Pick<
+  AppState,
+  "recentUrls" | "history" | "savedResources" | "dark" | "hasSeenOnboarding" | "isPremium"
+>;
 
-// ponytail: one store for UI + history (history/dark/premium survive restart).
 export const useApp = create<AppState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       recentUrls: [],
       history: previewHistory,
+      savedResources: [],
       pushRecent: (url) =>
         set((s) => ({ recentUrls: [url, ...s.recentUrls.filter((u) => u !== url)].slice(0, 20) })),
       upsertHistory: (item) =>
         set((s) => ({ history: [item, ...s.history.filter((h) => h.id !== item.id)] })),
-      clearHistory: () => set({ history: [] }),
-      removeDownload: (id) => set((s) => ({ history: s.history.filter((item) => item.id !== id) })),
+      clearHistory: () => {
+        get().history.forEach((item) => deleteLocalFile(item.localUri));
+        set({ history: [] });
+      },
+      removeDownload: (id) => {
+        const target = get().history.find((item) => item.id === id);
+        if (target?.localUri) deleteLocalFile(target.localUri);
+        set((s) => ({ history: s.history.filter((item) => item.id !== id) }));
+      },
+      findExistingDownload: (url) => {
+        const normalized = url.trim();
+        return get().history.find(
+          (item) => !item.demo && item.status === "complete" && item.url.trim() === normalized && Boolean(item.localUri)
+        );
+      },
+      saveResource: (res) =>
+        set((s) => ({
+          savedResources: [res, ...s.savedResources.filter((r) => r.url !== res.url)].slice(0, 100),
+        })),
+      removeSavedResource: (url) =>
+        set((s) => ({ savedResources: s.savedResources.filter((r) => r.url !== url) })),
       pending: null,
       setPending: (pending) => set({ pending }),
       clearPending: () => set({ pending: null }),
+      activeResourceUrl: null,
+      setActiveResourceUrl: (activeResourceUrl) => set({ activeResourceUrl }),
+      selectedResource: null,
+      setSelectedResource: (selectedResource) => set({ selectedResource }),
       currentPlayerId: null,
       setCurrentPlayerId: (currentPlayerId) => set({ currentPlayerId }),
       drawerOpen: false,
@@ -161,6 +206,7 @@ export const useApp = create<AppState>()(
       partialize: (s): Persisted => ({
         recentUrls: s.recentUrls,
         history: s.history,
+        savedResources: s.savedResources,
         dark: s.dark,
         hasSeenOnboarding: s.hasSeenOnboarding,
         isPremium: s.isPremium,

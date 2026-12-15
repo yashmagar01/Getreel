@@ -67,6 +67,9 @@ export default function RootLayout() {
         <Stack.Screen name="help" />
         <Stack.Screen name="success" />
         <Stack.Screen name="download-success" />
+        <Stack.Screen name="resource-discovery" />
+        <Stack.Screen name="reel-intelligence" />
+        <Stack.Screen name="resource-detail" />
         <Stack.Screen name="video-found" options={SHEET} />
         <Stack.Screen name="premium" options={SHEET} />
       </Stack>

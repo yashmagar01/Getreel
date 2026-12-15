@@ -2,10 +2,10 @@ import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useEffect, useState } from "react";
-import { Alert, ImageBackground, Pressable, ScrollView, Share, View } from "react-native";
+import { Alert, Image, ImageBackground, Pressable, ScrollView, Share, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { demoThumbSource, IconBtn, Screen, Thumb, Tx, VsButton } from "../components/ui";
-import { useApp } from "../store/useApp";
+import { useApp, type MediaKind } from "../store/useApp";
 import { wsrv } from "../lib/api";
 import { colors } from "../../shared/design-tokens";
 
@@ -49,6 +49,7 @@ export default function Player() {
           tint="#FF0000"
           thumb={item.thumb ? wsrv(item.thumb) : undefined}
           localUri={item.localUri}
+          mediaKind={item.mediaKind}
           demo={item.demo}
           url={item.url}
           duration={item.duration}
@@ -66,6 +67,7 @@ function LoadedPlayer({
   tint,
   thumb,
   localUri,
+  mediaKind,
   demo,
   url,
   duration,
@@ -77,6 +79,7 @@ function LoadedPlayer({
   tint: string;
   thumb?: string;
   localUri?: string;
+  mediaKind?: MediaKind;
   demo?: boolean;
   url: string;
   duration?: number | null;
@@ -88,7 +91,27 @@ function LoadedPlayer({
   const demoImage = demoThumbSource(demoThumbKey);
   return (
     <ScrollView className="mt-2 flex-1 px-5" contentContainerStyle={{ paddingBottom: 28 }}>
-      {localUri ? <OfflineVideo uri={localUri} /> : (
+      {localUri ? (
+        mediaKind === "image" ? (
+          <Image
+            source={{ uri: localUri }}
+            resizeMode="contain"
+            style={{ width: "100%", aspectRatio: 4 / 3, borderRadius: 20, backgroundColor: "rgba(0,0,0,0.06)" }}
+          />
+        ) : mediaKind === "zip" || mediaKind === "pdf" ? (
+          <View className="items-center gap-3 rounded-[20px] bg-black/5 px-6 py-10">
+            <Feather name={mediaKind === "zip" ? "archive" : "file-text"} size={36} color={colors.brand.solid} />
+            <Tx weight="bold" style={{ fontSize: 15, textAlign: "center" }}>
+              {mediaKind === "zip" ? "Carousel ZIP Archive Saved" : "PDF Document Saved"}
+            </Tx>
+            <Tx tone="secondary" style={{ fontSize: 12, textAlign: "center" }}>
+              Stored locally on your device. Tap Share below to open or export it.
+            </Tx>
+          </View>
+        ) : (
+          <OfflineVideo uri={localUri} />
+        )
+      ) : (
         demoImage ? (
           <ImageBackground
             source={demoImage}
