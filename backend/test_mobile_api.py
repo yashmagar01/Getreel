@@ -277,3 +277,40 @@ def test_mobile_intelligence_analyze_separates_extracted_and_ai():
     assert body["ai_guide"]["steps"] == ["Run ffmpeg."]
     assert body["resource_discovery"]["status"] == "NOT_FOUND"
 
+
+def test_youtube_playlist_url_rejected():
+    r = client.post(
+        "/api/mobile/youtube/info",
+        json={"url": "https://www.youtube.com/playlist?list=PL1234567890", "quality": "best"},
+    )
+    assert r.status_code == 422
+
+
+def test_build_format_manifest_vertical_shorts_not_4k():
+    info = {
+        "formats": [
+            {"vcodec": "avc1", "acodec": "mp4a.40.2", "width": 1080, "height": 1920, "filesize_approx": 4_000_000},
+        ]
+    }
+    manifest = yt_downloader.build_format_manifest(info)
+    assert manifest["max_available_height"] == 1080
+    ids = [q["id"] for q in manifest["available_qualities"]]
+    assert "1080p" in ids
+    assert "2160p" not in ids
+
+
+async def test_verify_url_reachable_blocks_ssrf_and_internal_ips():
+    import mobile_intelligence
+
+    for bad_url in [
+        "http://127.0.0.1:8000/health",
+        "http://localhost/admin",
+        "http://169.254.169.254/latest/meta-data/",
+        "http://192.168.1.1/",
+        "http://10.0.0.1/",
+    ]:
+        status, title = await mobile_intelligence._verify_url_reachable(bad_url)
+        assert status == "unreachable", f"Expected {bad_url} to be unreachable, got {status}"
+        assert title is None
+
+

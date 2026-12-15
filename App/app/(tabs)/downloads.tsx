@@ -1,9 +1,10 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from "react-native";
 import { Card, Screen, Thumb, TopBar, Tx, dark } from "../../components/ui";
 import { useApp, type DownloadItem } from "../../store/useApp";
+import { localFileExists } from "../../lib/download";
 import { formatMB, wsrv } from "../../lib/api";
 import { colors } from "../../../shared/design-tokens";
 
@@ -20,6 +21,17 @@ function Row({ item }: { item: DownloadItem }) {
   const darkMode = useApp((s) => s.dark);
   const removeDownload = useApp((s) => s.removeDownload);
   const open = () => {
+    if (item.status === "complete" && item.localUri && !localFileExists(item.localUri)) {
+      Alert.alert(
+        "File missing",
+        "This file is no longer in Getreel storage. Tap Retry to download it again.",
+        [
+          { text: "Cancel", style: "cancel" },
+          { text: "Retry", onPress: retry },
+        ]
+      );
+      return;
+    }
     setCurrent(item.id);
     router.push("/player");
   };
@@ -71,9 +83,7 @@ function Row({ item }: { item: DownloadItem }) {
           )}
         </View>
         {item.status === "downloading" ? (
-          <Pressable onPress={(event) => { event.stopPropagation(); Alert.alert("Download in progress", "Pause and resume will be available with the connected download service."); }}>
-            <Feather name="pause-circle" size={22} color={colors.text.muted} />
-          </Pressable>
+          <ActivityIndicator size="small" color={colors.brand.solid} />
         ) : item.status === "failed" ? (
           <Pressable onPress={(event) => { event.stopPropagation(); retry(); }}>
             <Feather name="rotate-ccw" size={20} color={colors.accent.red} />

@@ -35,9 +35,41 @@ export async function saveToGallery(uri: string) {
   return asset;
 }
 
-/** Delete a locally cached media file when removing a download record. */
+/** Return true if a Getreel-managed local file exists on disk. */
+export function localFileExists(uri?: string): boolean {
+  if (!uri) return false;
+  try {
+    return new File(uri).exists;
+  } catch {
+    return false;
+  }
+}
+
+/** Migrate a valid legacy file from Paths.cache/getreel to persistent Paths.document/getreel. */
+export function migrateCacheFileToDocument(uri?: string): string | undefined {
+  if (!uri) return undefined;
+  try {
+    const src = new File(uri);
+    if (!src.exists) return undefined;
+    if (!uri.includes("/cache/") && !uri.includes("\\cache\\")) {
+      return uri;
+    }
+    const name = uri.split(/[\\/]/).pop() || `media_${Date.now()}`;
+    const dest = new File(Paths.document, "getreel", name);
+    dest.parentDirectory.create({ intermediates: true, idempotent: true });
+    if (!dest.exists) {
+      src.move(dest);
+    }
+    return dest.uri;
+  } catch {
+    return uri;
+  }
+}
+
+/** Delete a locally stored Getreel-owned media file when removing a download record. */
 export function deleteLocalFile(uri?: string) {
   if (!uri) return;
+  if (!uri.includes("/getreel/") && !uri.includes("\\getreel\\")) return;
   try {
     const file = new File(uri);
     if (file.exists) {
@@ -111,7 +143,7 @@ async function streamPostToDisk(
 
   if (!res.body) throw new Error("Streaming unsupported on this device — try again.");
 
-  const dest = new File(Paths.cache, "getreel", `${Date.now()}_${name}`);
+  const dest = new File(Paths.document, "getreel", `${Date.now()}_${name}`);
   dest.parentDirectory.create({ intermediates: true, idempotent: true });
   if (dest.exists) dest.delete();
 
@@ -199,7 +231,7 @@ export async function downloadThumbnail(
   onProgress?: (p: DownloadProgress) => void
 ) {
   await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-  const dest = new File(Paths.cache, "getreel", `${Date.now()}_${filename}`);
+  const dest = new File(Paths.document, "getreel", `${Date.now()}_${filename}`);
   dest.parentDirectory.create({ intermediates: true, idempotent: true });
   if (dest.exists) dest.delete();
   const emit = throttleProgress(onProgress);

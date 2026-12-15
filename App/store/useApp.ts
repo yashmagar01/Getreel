@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { IgMeta, Platform, ResourceCandidate, YtQualityOption } from "../lib/api";
-import { deleteLocalFile } from "../lib/download";
+import { deleteLocalFile, localFileExists, migrateCacheFileToDocument } from "../lib/download";
 
 export type DownloadStatus = "queued" | "downloading" | "complete" | "failed";
 export type MediaKind = "video" | "audio" | "image" | "zip" | "pdf";
@@ -126,7 +126,10 @@ export const useApp = create<AppState>()(
       findExistingDownload: (url) => {
         const normalized = url.trim();
         return get().history.find(
-          (item) => item.status === "complete" && item.url.trim() === normalized && Boolean(item.localUri)
+          (item) =>
+            item.status === "complete" &&
+            item.url.trim() === normalized &&
+            localFileExists(item.localUri)
         );
       },
       saveResource: (res) =>
@@ -169,10 +172,17 @@ export const useApp = create<AppState>()(
       },
       onRehydrateStorage: () => (state) => {
         if (state) {
-          const cleaned = stripLegacyDemoHistory(state.history);
-          if (cleaned.length !== state.history.length) {
-            useApp.setState({ history: cleaned });
-          }
+          const cleaned = stripLegacyDemoHistory(state.history).map((item) => {
+            if (item.status === "downloading" || item.status === "queued") {
+              return { ...item, status: "failed" as const, progress: 0 };
+            }
+            if (item.localUri) {
+              const migrated = migrateCacheFileToDocument(item.localUri);
+              return { ...item, localUri: migrated };
+            }
+            return item;
+          });
+          useApp.setState({ history: cleaned });
           state.setHasHydrated(true);
         }
       },

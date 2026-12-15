@@ -8,13 +8,15 @@ roadmap_generator, link_finder, cache) without modifying web SSE routes.
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
 import os
 import re
 import shutil
+import socket
 import tempfile
 from typing import Literal
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 
@@ -39,29 +41,94 @@ _GATE_PATTERN = re.compile(
 )
 
 
+_MAX_VERIFY_REDIRECTS = 3
+_MAX_VERIFY_BYTES = 65536
+
+
+def _is_public_ip(ip_str: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(ip_str)
+    except ValueError:
+        return False
+    return not (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+    )
+
+
+def _is_safe_public_url(url: str) -> bool:
+    parts = urlsplit(url)
+    if parts.scheme not in {"http", "https"} or not parts.hostname:
+        return False
+    if parts.username is not None or parts.password is not None:
+        return False
+    host = parts.hostname.lower().rstrip(".")
+    if host in {"localhost", "metadata.google.internal"} or host.endswith((".local", ".internal")):
+        return False
+    try:
+        infos = socket.getaddrinfo(host, parts.port or (443 if parts.scheme == "https" else 80), type=socket.SOCK_STREAM)
+    except socket.gaierror:
+        return False
+    if not infos:
+        return False
+    return all(_is_public_ip(info[4][0]) for info in infos)
+
+
 async def _verify_url_reachable(url: str) -> tuple[str, str | None]:
-    """Perform a lightweight, read-only reachability check on a candidate URL."""
+    """Perform a bounded, SSRF-safe read-only reachability check on a candidate URL."""
     if not url or link_finder.is_junk_url(url):
         return "unreachable", None
-    parts = urlsplit(url)
-    if parts.scheme not in {"http", "https"} or not parts.netloc:
-        return "unreachable", None
+    current = url
     try:
-        async with httpx.AsyncClient(follow_redirects=True, timeout=6.0) as client:
-            resp = await client.head(url, headers={"User-Agent": "Mozilla/5.0"})
-            if resp.status_code >= 400:
-                resp = await client.get(url, headers={"User-Agent": "Mozilla/5.0"})
-            if 200 <= resp.status_code < 400:
-                title = None
-                ct = (resp.headers.get("content-type") or "").lower()
-                if "text/html" in ct and getattr(resp, "text", ""):
-                    m = re.search(r"<title[^>]*>(.*?)</title>", resp.text[:8192], re.IGNORECASE | re.DOTALL)
-                    if m:
-                        title = re.sub(r"\s+", " ", m.group(1)).strip()[:140]
-                return "verified_reachable", title
-            return "unverified", None
+        async with httpx.AsyncClient(follow_redirects=False, timeout=6.0) as client:
+            for _ in range(_MAX_VERIFY_REDIRECTS + 1):
+                if not await asyncio.to_thread(_is_safe_public_url, current):
+                    return "unreachable", None
+                resp = await client.head(current, headers={"User-Agent": "Mozilla/5.0"})
+                if resp.status_code in {301, 302, 303, 307, 308} and resp.headers.get("location"):
+                    current = urljoin(current, resp.headers["location"])
+                    continue
+                if resp.status_code >= 400:
+                    async with client.stream("GET", current, headers={"User-Agent": "Mozilla/5.0"}) as get_resp:
+                        if get_resp.status_code in {301, 302, 303, 307, 308} and get_resp.headers.get("location"):
+                            current = urljoin(current, get_resp.headers["location"])
+                            continue
+                        if 200 <= get_resp.status_code < 400:
+                            title = await _read_bounded_title(get_resp)
+                            return "verified_reachable", title
+                        return "unverified", None
+                if 200 <= resp.status_code < 400:
+                    title = None
+                    ct = (resp.headers.get("content-type") or "").lower()
+                    if "text/html" in ct:
+                        async with client.stream("GET", current, headers={"User-Agent": "Mozilla/5.0"}) as get_resp:
+                            if 200 <= get_resp.status_code < 400:
+                                title = await _read_bounded_title(get_resp)
+                    return "verified_reachable", title
+                return "unverified", None
+        return "unverified", None
     except Exception:
         return "unverified", None
+
+
+async def _read_bounded_title(resp: httpx.Response) -> str | None:
+    ct = (resp.headers.get("content-type") or "").lower()
+    if "text/html" not in ct:
+        return None
+    buf = bytearray()
+    async for chunk in resp.aiter_bytes():
+        buf.extend(chunk)
+        if len(buf) >= _MAX_VERIFY_BYTES:
+            break
+    text = bytes(buf[:_MAX_VERIFY_BYTES]).decode("utf-8", errors="ignore")
+    m = re.search(r"<title[^>]*>(.*?)</title>", text, re.IGNORECASE | re.DOTALL)
+    if m:
+        return re.sub(r"\s+", " ", m.group(1)).strip()[:140]
+    return None
 
 
 def _extract_promise_description(caption: str, concept: dict | None) -> str | None:

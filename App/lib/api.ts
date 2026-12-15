@@ -18,7 +18,7 @@ function needBase() {
 
 export type Platform = "youtube" | "instagram";
 
-const YOUTUBE_RE = /(?:youtube\.com\/(?:watch|shorts|playlist)|youtu\.be)/i;
+const YOUTUBE_RE = /(?:youtube\.com\/(?:watch|shorts)|youtu\.be)/i;
 
 export function detectPlatform(url: string): Platform | null {
   const value = url.trim();

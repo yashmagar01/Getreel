@@ -83,6 +83,8 @@ def assert_youtube_url(url: str) -> str:
         host = host[4:]
     if host not in _YT_ALLOWED_HOSTS:
         raise ValueError("Only YouTube domains are permitted (youtube.com, youtu.be, m.youtube.com).")
+    if parsed.path.lower().rstrip("/") == "/playlist":
+        raise ValueError("YouTube playlists are not supported; paste a single video or Short URL.")
     return clean
 
 def _impersonate_target():
@@ -229,7 +231,9 @@ def build_format_manifest(info: dict) -> dict:
 
         if vcodec != "none" and isinstance(height, (int, float)) and height > 0:
             has_video = True
-            h_int = int(height)
+            width = fmt.get("width")
+            # For vertical Shorts (e.g. 1080x1920), standard resolution label is the shorter side.
+            h_int = min(int(height), int(width)) if isinstance(width, (int, float)) and width > 0 else int(height)
             video_heights.append(h_int)
             for tier_id, _, min_h, max_h in _QUALITY_TIERS:
                 if min_h <= h_int <= max_h and isinstance(fsize, (int, float)):
