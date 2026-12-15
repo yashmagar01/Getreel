@@ -9,7 +9,7 @@
 
 | ID | Fix Summary | Files Changed |
 |---|---|---|
-| **AUD-01 (P0)** | Replaced `follow_redirects=True` and unbounded `.text` in `_verify_url_reachable` with DNS-resolved public-IP validation (`_is_safe_public_url`, `_is_public_ip`), manual hop-by-hop redirect re-validation (max 3), and 64 KB response cap (`_read_bounded_title`). | `backend/mobile_intelligence.py` |
+| **AUD-01 (P0)** | Replaced `follow_redirects=True` and unbounded `.text` in `_verify_url_reachable` with DNS-pinned public-IP resolution (`_resolve_safe_pinned_target` using `sni_hostname` + `Host` header + IP-literal URL to eliminate DNS rebinding/TOCTOU), manual hop-by-hop redirect re-validation (max 3), and 64 KB response cap (`_read_bounded_title`). | `backend/mobile_intelligence.py` |
 | **AUD-02 (P0/P1)** | Moved Android download storage from `Paths.cache` to persistent `Paths.document/getreel`. Added `migrateCacheFileToDocument` to safely move valid legacy cached downloads without deleting user media. | `App/lib/download.ts`, `App/store/useApp.ts` |
 | **AUD-03 (P1)** | Added rehydration recovery in `useApp.ts` so interrupted `"downloading"`/`"queued"` items transition to `"failed"`, and added `localFileExists` check in `downloads.tsx` before opening Player. | `App/store/useApp.ts`, `App/app/(tabs)/downloads.tsx` |
 | **AUD-04 (P1)** | Updated `build_format_manifest` to classify video resolution using `min(width, height)` so vertical YouTube Shorts (`1080x1920`) report `1080p` instead of `2160p 4K`. | `backend/yt_downloader.py` |

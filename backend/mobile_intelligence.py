@@ -60,40 +60,59 @@ def _is_public_ip(ip_str: str) -> bool:
     )
 
 
-def _is_safe_public_url(url: str) -> bool:
+def _resolve_safe_pinned_target(url: str) -> tuple[str, str, str] | None:
+    """Resolve hostname once, verify all IPs are public, and return (pinned_url, host_header, sni_host)."""
     parts = urlsplit(url)
     if parts.scheme not in {"http", "https"} or not parts.hostname:
-        return False
+        return None
     if parts.username is not None or parts.password is not None:
-        return False
+        return None
     host = parts.hostname.lower().rstrip(".")
     if host in {"localhost", "metadata.google.internal"} or host.endswith((".local", ".internal")):
-        return False
+        return None
+    port = parts.port or (443 if parts.scheme == "https" else 80)
     try:
-        infos = socket.getaddrinfo(host, parts.port or (443 if parts.scheme == "https" else 80), type=socket.SOCK_STREAM)
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except socket.gaierror:
-        return False
+        return None
     if not infos:
-        return False
-    return all(_is_public_ip(info[4][0]) for info in infos)
+        return None
+    ips = [info[4][0] for info in infos]
+    if not all(_is_public_ip(ip) for ip in ips):
+        return None
+
+    chosen_ip = ips[0]
+    ip_host = f"[{chosen_ip}]" if ":" in chosen_ip else chosen_ip
+    default_port = 443 if parts.scheme == "https" else 80
+    ip_netloc = f"{ip_host}:{port}" if port != default_port else ip_host
+    path_query = parts.path or "/"
+    if parts.query:
+        path_query = f"{path_query}?{parts.query}"
+    pinned_url = f"{parts.scheme}://{ip_netloc}{path_query}"
+    return pinned_url, parts.netloc, host
 
 
 async def _verify_url_reachable(url: str) -> tuple[str, str | None]:
-    """Perform a bounded, SSRF-safe read-only reachability check on a candidate URL."""
+    """Perform a bounded, DNS-pinning SSRF-safe read-only reachability check on a candidate URL."""
     if not url or link_finder.is_junk_url(url):
         return "unreachable", None
     current = url
     try:
         async with httpx.AsyncClient(follow_redirects=False, timeout=6.0) as client:
             for _ in range(_MAX_VERIFY_REDIRECTS + 1):
-                if not await asyncio.to_thread(_is_safe_public_url, current):
+                target = await asyncio.to_thread(_resolve_safe_pinned_target, current)
+                if not target:
                     return "unreachable", None
-                resp = await client.head(current, headers={"User-Agent": "Mozilla/5.0"})
+                pinned_url, host_header, sni_host = target
+                req_headers = {"Host": host_header, "User-Agent": "Mozilla/5.0"}
+                req_ext = {"sni_hostname": sni_host} if pinned_url.startswith("https://") else {}
+
+                resp = await client.head(pinned_url, headers=req_headers, extensions=req_ext)
                 if resp.status_code in {301, 302, 303, 307, 308} and resp.headers.get("location"):
                     current = urljoin(current, resp.headers["location"])
                     continue
                 if resp.status_code >= 400:
-                    async with client.stream("GET", current, headers={"User-Agent": "Mozilla/5.0"}) as get_resp:
+                    async with client.stream("GET", pinned_url, headers=req_headers, extensions=req_ext) as get_resp:
                         if get_resp.status_code in {301, 302, 303, 307, 308} and get_resp.headers.get("location"):
                             current = urljoin(current, get_resp.headers["location"])
                             continue
@@ -105,7 +124,7 @@ async def _verify_url_reachable(url: str) -> tuple[str, str | None]:
                     title = None
                     ct = (resp.headers.get("content-type") or "").lower()
                     if "text/html" in ct:
-                        async with client.stream("GET", current, headers={"User-Agent": "Mozilla/5.0"}) as get_resp:
+                        async with client.stream("GET", pinned_url, headers=req_headers, extensions=req_ext) as get_resp:
                             if 200 <= get_resp.status_code < 400:
                                 title = await _read_bounded_title(get_resp)
                     return "verified_reachable", title

@@ -314,3 +314,20 @@ async def test_verify_url_reachable_blocks_ssrf_and_internal_ips():
         assert title is None
 
 
+def test_resolve_safe_pinned_target_prevents_dns_rebinding():
+    import socket
+    import mobile_intelligence
+
+    fake_addr = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+    with patch("socket.getaddrinfo", return_value=fake_addr):
+        res = mobile_intelligence._resolve_safe_pinned_target("https://example.com/resource?id=1")
+    assert res == ("https://93.184.216.34/resource?id=1", "example.com", "example.com")
+
+    mixed_addr = [
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443)),
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 443)),
+    ]
+    with patch("socket.getaddrinfo", return_value=mixed_addr):
+        assert mobile_intelligence._resolve_safe_pinned_target("https://rebind.example.com/") is None
+
+

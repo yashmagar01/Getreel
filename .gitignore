@@ -56,3 +56,6 @@ backend/yt_cookies.txt
 yt_cookies.txt
 *.cookies
 ig_session.json
+*.jks
+*.keystore
+keystore.properties

@@ -1,6 +1,9 @@
 # Getreel Android App — Coding Agent Handover
 
-> **Production Readiness Update (2026-12-15):** Runtime demo history (`previewHistory`), fake metadata fallbacks, simulated download progress, unused `demo-*.png` assets, and out-of-scope TikTok support have been removed. Fresh installs start with an empty Downloads screen; persisted demo records are safely stripped by Zustand store migration (`version: 2`) without deleting genuine downloaded media. See [LOCAL_BACKEND_SETUP.md](./LOCAL_BACKEND_SETUP.md) for connecting a laptop-hosted FastAPI backend to the APK.
+> **Integration & Release Readiness Update (2026-12-15):**
+> - **Implemented & Automated-Tested:** Runtime demo removal, Zustand v2 migration, `Paths.document/getreel` persistent storage, interrupted-download recovery, YouTube format manifest + vertical Shorts resolution fix, Instagram Reel/video/photo/carousel/ZIP/PDF/audio, Resource Discovery with DNS-pinning SSRF protection, and AI Reel Intelligence.
+> - **Build & Signing:** `debug` builds allow cleartext LAN HTTP via `src/debug/res/xml/network_security_config.xml`; `release` builds enforce HTTPS and support `GETREEL_UPLOAD_STORE_*` env vars (falling back to debug keystore locally when unset).
+> - **Pending Manual/External:** Physical-device verification ([DEVICE_INTEGRATION_TEST_PLAN.md](../docs/production-readiness/DEVICE_INTEGRATION_TEST_PLAN.md)), production release keystore provisioning, and external HTTPS backend deployment.
 
 This document is the working handover for the Android app in `App/`. It covers the current implementation, how to run and maintain it, the existing backend surface, and the next backend work. The web app and its user-facing flows are a separate product surface: keep their current contracts stable while adding Android support.
 
