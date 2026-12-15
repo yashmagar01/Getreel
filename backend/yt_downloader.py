@@ -9,6 +9,61 @@ from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
 
+
+class FormatUnavailableError(ValueError):
+    """Raised when the explicitly requested YouTube quality is not available."""
+
+
+class VideoAccessError(Exception):
+    """Typed YouTube access/availability error with HTTP status hint."""
+
+    def __init__(self, message: str, status_code: int = 502, code: str = "EXTRACTOR_ERROR", retryable: bool = True):
+        super().__init__(message)
+        self.status_code = status_code
+        self.code = code
+        self.retryable = retryable
+
+
+def classify_yt_error(exc: Exception) -> VideoAccessError:
+    """Map raw yt-dlp error strings to typed VideoAccessError."""
+    if isinstance(exc, VideoAccessError):
+        return exc
+    msg = str(exc).lower()
+    if any(k in msg for k in ("private video", "this video is private", "sign in to confirm your age", "age-restricted", "members-only")):
+        return VideoAccessError(
+            "This YouTube video is private, age-restricted, or members-only.",
+            status_code=403,
+            code="RESTRICTED_MEDIA",
+            retryable=False,
+        )
+    if any(k in msg for k in ("video unavailable", "has been removed", "does not exist", "account associated with this video has been terminated", "404")):
+        return VideoAccessError(
+            "This YouTube video is unavailable or has been removed.",
+            status_code=404,
+            code="MEDIA_NOT_FOUND",
+            retryable=False,
+        )
+    if any(k in msg for k in ("429", "too many requests", "rate limit")):
+        return VideoAccessError(
+            "YouTube is temporarily rate-limiting requests. Please try again shortly.",
+            status_code=429,
+            code="RATE_LIMITED",
+            retryable=True,
+        )
+    if any(k in msg for k in ("bot", "confirm you’re not a bot", "confirm you're not a bot")):
+        return VideoAccessError(
+            "YouTube temporarily blocked this server request. Please retry later.",
+            status_code=502,
+            code="BOT_BLOCKED",
+            retryable=True,
+        )
+    return VideoAccessError(
+        "YouTube could not provide this media right now. Please try again later.",
+        status_code=502,
+        code="EXTRACTOR_ERROR",
+        retryable=True,
+    )
+
 # ── SSRF guard (defense in depth — the Pydantic model in main.py is the
 # primary gate; this protects any direct internal callers of this module) ──
 _YT_ALLOWED_HOSTS = frozenset({"youtube.com", "youtu.be", "m.youtube.com"})
@@ -46,11 +101,23 @@ def _impersonate_target():
 # YouTube no longer serves pre-muxed streams — must request video+audio separately.
 FORMAT_MAP = {
     "best":  "bestvideo+bestaudio/best",
-    "1080p": "bestvideo[height<=1080]+bestaudio/best[height<=1080]",
-    "720p":  "bestvideo[height<=720]+bestaudio/best[height<=720]",
-    "480p":  "bestvideo[height<=480]+bestaudio/best[height<=480]",
+    "2160p": "bestvideo[height<=2160][height>1440]+bestaudio/best[height<=2160][height>1440]",
+    "1440p": "bestvideo[height<=1440][height>1080]+bestaudio/best[height<=1440][height>1080]",
+    "1080p": "bestvideo[height<=1080][height>720]+bestaudio/best[height<=1080][height>720]",
+    "720p":  "bestvideo[height<=720][height>480]+bestaudio/best[height<=720][height>480]",
+    "480p":  "bestvideo[height<=480][height>360]+bestaudio/best[height<=480][height>360]",
+    "360p":  "bestvideo[height<=360]+bestaudio/best[height<=360]",
     "audio": "bestaudio/best",
 }
+
+_QUALITY_TIERS = [
+    ("2160p", "2160p 4K", 1441, 2160),
+    ("1440p", "1440p QHD", 1081, 1440),
+    ("1080p", "1080p Full HD", 721, 1080),
+    ("720p", "720p HD", 481, 720),
+    ("480p", "480p SD", 361, 480),
+    ("360p", "360p", 1, 360),
+]
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _YT_COOKIES_FILE = os.path.join(_HERE, "yt_cookies.txt")
@@ -138,12 +205,84 @@ def _ffmpeg_available() -> bool:
     return shutil.which("ffmpeg") is not None
 
 
-async def get_yt_info(url: str) -> dict:
-    """Lightweight metadata prefetch — no download (mirrors /reel-info for IG).
+def build_format_manifest(info: dict) -> dict:
+    """Build an accurate format manifest from yt-dlp info without inventing resolutions."""
+    formats = info.get("formats") or []
+    video_heights: list[int] = []
+    has_audio = False
+    has_video = False
 
-    Returns title/duration/thumbnail/uploader for a preview card.
-    Cookieless-friendly: info fetch rarely trips bot checks, cookies optional.
-    """
+    # Track best approximate filesize per tier (bytes)
+    tier_sizes: dict[str, int] = {}
+    audio_size: int | None = None
+
+    for fmt in formats:
+        vcodec = fmt.get("vcodec") or "none"
+        acodec = fmt.get("acodec") or "none"
+        height = fmt.get("height")
+        fsize = fmt.get("filesize") or fmt.get("filesize_approx")
+
+        if acodec != "none":
+            has_audio = True
+            if vcodec == "none" and isinstance(fsize, (int, float)):
+                audio_size = max(audio_size or 0, int(fsize))
+
+        if vcodec != "none" and isinstance(height, (int, float)) and height > 0:
+            has_video = True
+            h_int = int(height)
+            video_heights.append(h_int)
+            for tier_id, _, min_h, max_h in _QUALITY_TIERS:
+                if min_h <= h_int <= max_h and isinstance(fsize, (int, float)):
+                    tier_sizes[tier_id] = max(tier_sizes.get(tier_id, 0), int(fsize))
+
+    max_height = max(video_heights) if video_heights else None
+    available_qualities: list[dict] = []
+
+    if has_video or not formats:
+        best_sub = f"MP4 · up to {max_height}p" if max_height else "MP4 · highest available"
+        available_qualities.append({
+            "id": "best",
+            "label": "Best quality",
+            "sub": best_sub,
+            "height": max_height,
+            "ext": "mp4",
+            "filesize_approx": None,
+        })
+
+    for tier_id, label, min_h, max_h in _QUALITY_TIERS:
+        matching = [h for h in video_heights if min_h <= h <= max_h]
+        if matching:
+            approx = tier_sizes.get(tier_id)
+            if approx and audio_size:
+                approx += audio_size
+            available_qualities.append({
+                "id": tier_id,
+                "label": label,
+                "sub": "MP4",
+                "height": max(matching),
+                "ext": "mp4",
+                "filesize_approx": approx,
+            })
+
+    if has_audio or not formats:
+        available_qualities.append({
+            "id": "audio",
+            "label": "Audio only",
+            "sub": "M4A",
+            "height": None,
+            "ext": "m4a",
+            "filesize_approx": audio_size,
+        })
+
+    return {
+        "max_available_height": max_height,
+        "has_audio": has_audio,
+        "has_video": has_video,
+        "available_qualities": available_qualities,
+    }
+
+
+def _extract_yt_info_sync(url: str) -> dict:
     url = assert_youtube_url(url)
     ydl_opts: dict = {
         "quiet": True,
@@ -154,18 +293,24 @@ async def get_yt_info(url: str) -> dict:
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
         },
     }
-    # ponytail: direct file only — B64 materialisation needs a work_dir, not worth it for a prefetch
     cookiefile = _get_cookiefile()
     if cookiefile and cookiefile != "__B64__" and os.path.isfile(cookiefile):
         ydl_opts["cookiefile"] = cookiefile
 
-    def _fetch():
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            return ydl.extract_info(url, download=False)
-
-    info = await asyncio.get_running_loop().run_in_executor(None, _fetch)
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        info = ydl.extract_info(url, download=False)
     if not info:
-        raise Exception("Could not fetch video metadata.")
+        raise VideoAccessError("Could not fetch video metadata.", status_code=404, code="MEDIA_NOT_FOUND", retryable=False)
+    return info
+
+
+async def get_yt_info(url: str) -> dict:
+    """Lightweight metadata prefetch — no download (mirrors /reel-info for IG).
+
+    Returns title/duration/thumbnail/uploader for a preview card.
+    Cookieless-friendly: info fetch rarely trips bot checks, cookies optional.
+    """
+    info = await asyncio.get_running_loop().run_in_executor(None, _extract_yt_info_sync, url)
     thumbs = info.get("thumbnails") or []
     thumb = (thumbs[-1].get("url") if thumbs else None) or info.get("thumbnail")
     return {
@@ -178,14 +323,38 @@ async def get_yt_info(url: str) -> dict:
     }
 
 
-async def download_yt_video(url: str, quality: str = "best") -> tuple[str, str, str]:
+async def get_yt_manifest(url: str) -> dict:
+    """Mobile metadata + accurate available format manifest."""
+    clean_url = assert_youtube_url(url)
+    info = await asyncio.get_running_loop().run_in_executor(None, _extract_yt_info_sync, clean_url)
+    thumbs = info.get("thumbnails") or []
+    thumb = (thumbs[-1].get("url") if thumbs else None) or info.get("thumbnail")
+    manifest = build_format_manifest(info)
+    is_short = "/shorts/" in clean_url.lower()
+    return {
+        "id": info.get("id"),
+        "title": info.get("title") or ("YouTube Short" if is_short else "YouTube video"),
+        "duration": info.get("duration"),
+        "thumbnail": thumb,
+        "uploader": info.get("uploader") or info.get("channel"),
+        "view_count": info.get("view_count"),
+        "is_short": is_short,
+        **manifest,
+    }
+
+
+async def download_yt_video(url: str, quality: str = "best", strict_quality: bool = False) -> tuple[str, str, str]:
     """
     Downloads a YouTube video/audio with embedded metadata + thumbnail.
     Attempt 1: authenticated (cookies) — required on datacenter IPs.
     Attempt 2: cookieless mobile fallback — works on residential IPs only.
+    When strict_quality=True, an unavailable resolution raises FormatUnavailableError
+    instead of silently falling back to a different resolution.
     """
     url = assert_youtube_url(url)
-    work_dir = tempfile.mkdtemp()
+    if quality not in FORMAT_MAP:
+        raise FormatUnavailableError(f"Unsupported quality '{quality}'.")
+    work_dir = tempfile.mkdtemp(prefix="getreel-yt-")
 
     has_cookies = _get_cookiefile() is not None
     if not has_cookies:
@@ -197,6 +366,11 @@ async def download_yt_video(url: str, quality: str = "best") -> tuple[str, str, 
         return await _do_download(url, quality, work_dir, use_cookies=True)
     except Exception as e:
         msg = str(e).lower()
+        if strict_quality and "requested format is not available" in msg:
+            shutil.rmtree(work_dir, ignore_errors=True)
+            raise FormatUnavailableError(
+                f"Requested quality '{quality}' is not available for this video. Choose an available quality from the format list."
+            )
         if "bot" in msg or "sign in" in msg or "403" in msg or "forbidden" in msg or "unavailable" in msg:
             logger.warning(f"YouTube bot check triggered with cookies. Falling back to cookieless mobile client... ({e})")
             # Attempt 2: Fallback without cookies using mobile clients to bypass IP block
@@ -206,10 +380,19 @@ async def download_yt_video(url: str, quality: str = "best") -> tuple[str, str, 
                 logger.error(f"Fallback download also failed: {e2}")
                 # Clean up work_dir since we are failing
                 shutil.rmtree(work_dir, ignore_errors=True)
+                msg2 = str(e2).lower()
+                if strict_quality and "requested format is not available" in msg2:
+                    raise FormatUnavailableError(
+                        f"Requested quality '{quality}' is not available for this video."
+                    )
                 if not has_cookies:
-                    raise Exception(f"YouTube bot-blocked this server and no cookies are configured. "
-                                    f"Add YouTube cookies via YOUTUBE_COOKIES_PATH secret file. Details: {e2}")
-                raise Exception(f"YouTube rejected the download request. Cookies may be expired — re-export yt_cookies.txt. Details: {e2}")
+                    raise VideoAccessError(
+                        f"YouTube bot-blocked this server and no cookies are configured. Details: {e2}",
+                        status_code=502,
+                        code="BOT_BLOCKED",
+                        retryable=True,
+                    )
+                raise classify_yt_error(e2)
         else:
             shutil.rmtree(work_dir, ignore_errors=True)
             raise e
@@ -289,7 +472,7 @@ async def _do_download(url: str, quality: str, work_dir: str, use_cookies: bool)
 
     title = "youtube_download"
 
-    loop = asyncio.get_event_loop()
+    loop = asyncio.get_running_loop()
     def _download():
         nonlocal title
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
