@@ -1,208 +1,279 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-labelledby="title desc">
-  <title id="title">GetReel — Paste the reel. Skip the follow-and-comment game.</title>
-  <desc id="desc">Dark theme editorial GitHub repository header for GetReel showing the brand mark, tagline, and a visual transformation from comment-bait reels to decoded guides and unlocked links.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-labelledby="title desc">
+  <title id="title">GetReel — Instagram Reels &amp; YouTube, Without the Bait</title>
+  <desc id="desc">GitHub repository header combining Instagram Reels and YouTube design systems: a 9:16 Reels frame showcasing decoded guides, hidden links, honest mode, and MP4 downloads overlapping a 16:9 YouTube theater frame highlighting free, ad-free YouTube video downloads.</desc>
 
   <defs>
-    <!-- Crisp Tactile Dark Shadows -->
-    <filter id="cardShadow" x="-6%" y="-8%" width="114%" height="122%">
-      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.55"/>
-      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000000" flood-opacity="0.4"/>
-    </filter>
-
-    <filter id="miniShadow" x="-6%" y="-8%" width="114%" height="122%">
-      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000000" flood-opacity="0.35"/>
-    </filter>
-
-    <!-- Subtle Architectural Grid -->
-    <pattern id="archGrid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#27272A" stroke-width="0.65" stroke-opacity="0.75"/>
-    </pattern>
-
-    <linearGradient id="gridFade" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.1"/>
-      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+    <!-- Authentic Instagram Story Ring Gradient -->
+    <linearGradient id="igRing" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FEDA75"/>
+      <stop offset="28%" stop-color="#FA7E1E"/>
+      <stop offset="62%" stop-color="#D62976"/>
+      <stop offset="100%" stop-color="#962FBF"/>
     </linearGradient>
-    <mask id="gridMask">
-      <rect width="1200" height="360" fill="url(#gridFade)"/>
-    </mask>
 
-    <clipPath id="canvasClip">
-      <rect x="0" y="0" width="1200" height="360" rx="18"/>
+    <!-- YouTube Refreshed Red-to-Magenta Scrubber Gradient -->
+    <linearGradient id="ytScrub" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF0033"/>
+      <stop offset="72%" stop-color="#FF0033"/>
+      <stop offset="100%" stop-color="#E1306C"/>
+    </linearGradient>
+
+    <!-- Subtle Vertical Reel Surface Vignette -->
+    <linearGradient id="reelScreen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E1E21"/>
+      <stop offset="55%" stop-color="#141416"/>
+      <stop offset="100%" stop-color="#0B0B0C"/>
+    </linearGradient>
+
+    <!-- Subtle YouTube Theater Surface -->
+    <linearGradient id="ytScreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#212124"/>
+      <stop offset="100%" stop-color="#141416"/>
+    </linearGradient>
+
+    <!-- Clean Editorial Shadow for Overlapping 9:16 Reel Frame -->
+    <filter id="reelDepth" x="-12%" y="-8%" width="128%" height="120%">
+      <feDropShadow dx="10" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.75"/>
+    </filter>
+
+    <clipPath id="outerClip">
+      <rect x="0" y="0" width="1200" height="400" rx="18"/>
+    </clipPath>
+
+    <clipPath id="reelInnerClip">
+      <rect x="646" y="30" width="222" height="328" rx="22"/>
     </clipPath>
   </defs>
 
   <style>
-    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Inter, Arial, sans-serif; }
-    .mono { font-family: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace; }
+    .sans { font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; }
+    .mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
 
-    @keyframes pulseSoft {
+    @keyframes scrubSlide {
+      0% { transform: translateX(0px); }
+      50% { transform: translateX(52px); }
+      100% { transform: translateX(0px); }
+    }
+    @keyframes scrubGrow {
+      0% { width: 740px; }
+      50% { width: 792px; }
+      100% { width: 740px; }
+    }
+    @keyframes dotBreath {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.35; }
-    }
-    @keyframes flowDown {
-      0% { stroke-dashoffset: 16; }
-      100% { stroke-dashoffset: 0; }
-    }
-    @keyframes slashPulse {
-      0%, 100% { opacity: 0.95; }
-      50% { opacity: 0.55; }
-    }
-    @keyframes linkHighlight {
-      0%, 100% { fill-opacity: 0.12; }
-      50% { fill-opacity: 0.22; }
+      50% { opacity: 0.45; }
     }
 
-    .live-dot { animation: pulseSoft 2.4s ease-in-out infinite; }
-    .flow-arrow { stroke-dasharray: 4 4; animation: flowDown 1.1s linear infinite; }
-    .slash-line { animation: slashPulse 3.4s ease-in-out infinite; }
-    .link-bar { animation: linkHighlight 3.2s ease-in-out infinite; }
+    .playhead-dot { animation: scrubSlide 7s ease-in-out infinite; }
+    .scrub-fill { animation: scrubGrow 7s ease-in-out infinite; }
+    .live-pulse { animation: dotBreath 2.4s ease-in-out infinite; }
 
     @media (prefers-reduced-motion: reduce) {
-      .live-dot, .flow-arrow, .slash-line, .link-bar { animation: none !important; }
+      .playhead-dot, .scrub-fill, .live-pulse { animation: none !important; }
     }
   </style>
 
-  <g clip-path="url(#canvasClip)">
-    <!-- Matte Charcoal-Obsidian Background -->
-    <rect width="1200" height="360" fill="#0C0C0E"/>
+  <g clip-path="url(#outerClip)">
+    <!-- Authentic YouTube Dark Theater Canvas (#0F0F0F) -->
+    <rect width="1200" height="400" fill="#0F0F0F"/>
 
-    <!-- Subtle Architectural Grid on Right Half -->
-    <rect x="520" y="0" width="680" height="360" fill="url(#archGrid)" mask="url(#gridMask)"/>
+    <!-- Subtle Vertical Framing Accent on Left Edge -->
+    <rect x="0" y="50" width="3" height="278" fill="url(#igRing)" fill-opacity="0.9"/>
 
-    <!-- Crisp Vertical Structural Rule -->
-    <line x1="600" y1="36" x2="600" y2="324" stroke="#222226" stroke-width="1"/>
+    <!-- ==================== LEFT ZONE: BRAND & EDITORIAL COPY ==================== -->
+    <g id="brand-zone">
+      <!-- Platform Chips Row -->
+      <g transform="translate(52, 42)">
+        <rect width="150" height="30" rx="15" fill="#1F1F1F" stroke="#303030" stroke-width="1"/>
+        <rect x="11" y="7.5" width="15" height="15" rx="4" fill="none" stroke="url(#igRing)" stroke-width="1.6"/>
+        <path d="M 16.8 12.2 L 21.6 15 L 16.8 17.8 Z" fill="#FFFFFF"/>
+        <text x="34" y="19" class="sans" font-size="12" font-weight="600" fill="#F1F1F1">Instagram Reels</text>
+      </g>
 
-    <!-- Minimal Registration Marks -->
-    <g stroke="#3F3F46" stroke-width="1">
-      <path d="M 28 24 H 38 M 33 19 V 29"/>
-      <path d="M 1162 24 H 1172 M 1167 19 V 29"/>
-      <path d="M 28 336 H 38 M 33 331 V 341"/>
-      <path d="M 1162 336 H 1172 M 1167 331 V 341"/>
+      <text x="214" y="61.5" class="sans" font-size="14" font-weight="600" fill="#717171">+</text>
+
+      <g transform="translate(232, 42)">
+        <rect width="108" height="30" rx="15" fill="#1F1F1F" stroke="#303030" stroke-width="1"/>
+        <rect x="10" y="8.5" width="19" height="13" rx="3.5" fill="#FF0033"/>
+        <path d="M 17.5 12.2 L 22.4 15 L 17.5 17.8 Z" fill="#FFFFFF"/>
+        <text x="36" y="19" class="sans" font-size="12" font-weight="600" fill="#F1F1F1">YouTube</text>
+      </g>
+
+      <!-- Fused Mark + Bold Wordmark -->
+      <g transform="translate(52, 98)">
+        <rect x="0" y="2" width="58" height="58" rx="16" fill="#181818" stroke="url(#igRing)" stroke-width="2.4"/>
+        <rect x="13" y="19" width="32" height="24" rx="6.5" fill="#FF0033"/>
+        <path d="M 26 26 L 34.5 31 L 26 36 Z" fill="#FFFFFF"/>
+
+        <text x="76" y="52" class="sans" font-size="62" font-weight="800" letter-spacing="-2.4" fill="#FFFFFF">GetReel</text>
+      </g>
+
+      <!-- Prominent Highlighted Bait Quote + Punchline -->
+      <g transform="translate(52, 184)">
+        <!-- Subtle High-Contrast Rose Highlight Box around the Bait Quote -->
+        <rect x="0" y="0" width="446" height="40" rx="10" fill="#FF0033" fill-opacity="0.12" stroke="#FF0033" stroke-opacity="0.42" stroke-width="1.2"/>
+        <text x="16" y="27" class="sans" font-size="22" font-weight="700" letter-spacing="-0.3" fill="#F5F5F5">
+          "Follow + comment DONE for the link."
+        </text>
+        <!-- Bold Crisp Red Strikethrough -->
+        <line x1="12" y1="20.5" x2="432" y2="20.5" stroke="#FF0033" stroke-width="2.6" stroke-linecap="round"/>
+
+        <!-- Bold Larger Payoff Line -->
+        <text x="2" y="76" class="sans" font-size="25" font-weight="800" letter-spacing="-0.4" fill="#FFFFFF">
+          Just paste it here instead.
+        </text>
+      </g>
+
+      <!-- YouTube-Style Subtle Divider -->
+      <line x1="52" y1="286" x2="584" y2="286" stroke="#242424" stroke-width="1"/>
+
+      <!-- Clean Metadata Row -->
+      <g transform="translate(52, 316)">
+        <circle cx="5" cy="-4" r="3" fill="#FF0033" class="live-pulse"/>
+        <text x="16" y="0" class="sans" font-size="13.5" font-weight="600" fill="#E5E5E5">Step-by-Step Guide</text>
+        <text x="150" y="0" class="sans" font-size="13.5" font-weight="400" fill="#606060">•</text>
+        <text x="164" y="0" class="sans" font-size="13.5" font-weight="600" fill="#E5E5E5">Hidden Link Finder</text>
+        <text x="296" y="0" class="sans" font-size="13.5" font-weight="400" fill="#606060">•</text>
+        <text x="310" y="0" class="sans" font-size="13.5" font-weight="600" fill="#E5E5E5">Free Ad-Free Downloads</text>
+      </g>
+
+      <text x="52" y="346" class="sans" font-size="12.5" font-weight="400" fill="#787878">
+        No account. No follow. No comment. No waiting on a DM.
+      </text>
     </g>
 
-    <!-- Top Signature Accent Bar -->
-    <rect x="64" y="0" width="96" height="4" fill="#FF4778"/>
+    <!-- ==================== RIGHT ZONE: 9:16 REELS × 16:9 YOUTUBE COMPOSITION ==================== -->
+    <g id="dual-format-visual">
 
-    <!-- ==================== LEFT COLUMN: BRAND & COPY ==================== -->
-    <g id="brand-column">
-      <!-- Minimal Geometric Brand Mark (Film Frame + Play Cut) -->
-      <g transform="translate(64, 54)">
-        <rect x="0" y="0" width="44" height="44" rx="10" fill="#18181B" stroke="#2E2E34" stroke-width="1.2"/>
-        <!-- Sprocket Cutouts -->
-        <rect x="6" y="8" width="4" height="5" rx="1" fill="#F4F4F5" fill-opacity="0.32"/>
-        <rect x="6" y="19.5" width="4" height="5" rx="1" fill="#F4F4F5" fill-opacity="0.32"/>
-        <rect x="6" y="31" width="4" height="5" rx="1" fill="#F4F4F5" fill-opacity="0.32"/>
-        <!-- Sharp Play Triangle in Signature Rose-Red -->
-        <path d="M 17 13.5 L 33.5 22 L 17 30.5 Z" fill="#FF4778"/>
+      <!-- BACK LAYER: 16:9 YOUTUBE WIDESCREEN PLAYER CARD -->
+      <g transform="translate(804, 62)">
+        <rect x="0" y="0" width="352" height="236" rx="14" fill="url(#ytScreen)" stroke="#303030" stroke-width="1.2"/>
+
+        <!-- Top Right Badges: FREE · NO ADS + 1080p HD -->
+        <rect x="164" y="16" width="96" height="22" rx="6" fill="#052E16" stroke="#22C55E" stroke-opacity="0.55" stroke-width="1"/>
+        <text x="212" y="30.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#4ADE80">FREE · NO ADS</text>
+
+        <rect x="268" y="16" width="68" height="22" rx="6" fill="#0F0F0F" fill-opacity="0.88" stroke="#363636" stroke-width="0.9"/>
+        <text x="302" y="30.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#F1F1F1">1080p HD</text>
+
+        <!-- Center-Right Clean YouTube Play Mark -->
+        <g transform="translate(208, 86)">
+          <rect x="-30" y="-21" width="60" height="42" rx="11" fill="#FF0033"/>
+          <path d="M -7 -9 L 11 0 L -7 9 Z" fill="#FFFFFF"/>
+        </g>
+
+        <!-- Clear Free Ad-Free YouTube Download Copy -->
+        <text x="86" y="154" class="sans" font-size="14" font-weight="700" fill="#FFFFFF">Free YouTube Downloads</text>
+        <text x="86" y="172" class="sans" font-size="11.5" font-weight="500" fill="#B0B0B0">Any quality · Zero ads · Zero popups</text>
+
+        <!-- YouTube White Primary Action Pill -->
+        <rect x="242" y="182" width="94" height="26" rx="13" fill="#FFFFFF"/>
+        <text x="289" y="199" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#0F0F0F">↓ Free MP4</text>
+
+        <!-- Mini YouTube Player Scrubber Bar -->
+        <rect x="86" y="193" width="144" height="3.5" rx="1.75" fill="#3A3A3A"/>
+        <rect x="86" y="193" width="96" height="3.5" rx="1.75" fill="#FF0033"/>
+        <circle cx="182" cy="194.75" r="4.2" fill="#FF0033"/>
+        <text x="86" y="213" class="mono" font-size="9.5" font-weight="600" fill="#8A8A8A">Direct file · No redirects</text>
       </g>
 
-      <!-- Editorial Kicker -->
-      <text x="122" y="72" class="mono" font-size="11" font-weight="600" letter-spacing="1.4" fill="#A1A1AA">REEL DECODER &amp; DOWNLOADER</text>
-      <text x="122" y="90" class="sans" font-size="12.5" font-weight="500" fill="#71717A">No follows · No comments · No waiting</text>
+      <!-- FRONT LAYER: 9:16 INSTAGRAM REEL VERTICAL CARD (With Story-Ring Border) -->
+      <g filter="url(#reelDepth)">
+        <!-- Story Ring Outer Frame -->
+        <rect x="643" y="27" width="228" height="334" rx="24" fill="none" stroke="url(#igRing)" stroke-width="2.2"/>
+        <!-- Inner 9:16 Reel Screen -->
+        <rect x="646" y="30" width="222" height="328" rx="22" fill="url(#reelScreen)"/>
 
-      <!-- Bold Confident Wordmark -->
-      <text x="62" y="176" class="sans" font-size="66" font-weight="800" letter-spacing="-2.6" fill="#F4F4F5">GetReel<tspan fill="#FF4778">.</tspan></text>
+        <g clip-path="url(#reelInnerClip)">
+          <!-- Top Reel Header -->
+          <text x="662" y="55" class="sans" font-size="13.5" font-weight="700" fill="#FFFFFF">Reels</text>
+          <rect x="708" y="42" width="66" height="17" rx="8.5" fill="#FF0033" fill-opacity="0.18"/>
+          <text x="741" y="53.5" text-anchor="middle" class="mono" font-size="8.5" font-weight="700" fill="#FF5C7C">DECODED</text>
 
-      <!-- Clean Human Copy -->
-      <text x="64" y="216" class="sans" font-size="17.5" font-weight="500" fill="#A1A1AA">
-        You know that reel.
-      </text>
-      <text x="64" y="242" class="sans" font-size="17.5" font-weight="600" fill="#F4F4F5">
-        Paste the URL. Get the actual guide, link &amp; video.
-      </text>
+          <!-- Minimal Camera Icon Top Right -->
+          <rect x="838" y="43" width="15" height="12" rx="3" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-opacity="0.85"/>
+          <circle cx="845.5" cy="49" r="2.5" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-opacity="0.85"/>
 
-      <!-- Crisp Editorial Divider -->
-      <line x1="64" y1="274" x2="536" y2="274" stroke="#222226" stroke-width="1"/>
+          <!-- PROMINENT REEL FUNCTIONALITY STACK (4 Core Features) -->
+          <!-- Feature 1: Step-by-Step Guide -->
+          <g transform="translate(656, 72)">
+            <rect width="170" height="44" rx="10" fill="#1D1D21" stroke="#2F2F35" stroke-width="1"/>
+            <circle cx="18" cy="22" r="9.5" fill="#FF0033" fill-opacity="0.16"/>
+            <path d="M 14.5 22 L 17 24.5 L 22 19.5" fill="none" stroke="#FF4D6D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="34" y="19.5" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">Step-by-Step Guide</text>
+            <text x="34" y="33.5" class="sans" font-size="9.5" font-weight="400" fill="#9E9E9E">Full workflow &amp; tools</text>
+          </g>
 
-      <!-- Minimal Typographic Spec Strip -->
-      <g transform="translate(64, 300)">
-        <text x="0" y="0" class="mono" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="#E4E4E7">01  STEP-BY-STEP GUIDE</text>
-        <line x1="176" y1="-10" x2="176" y2="3" stroke="#3F3F46" stroke-width="1"/>
-        <text x="192" y="0" class="mono" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="#E4E4E7">02  HIDDEN LINKS</text>
-        <line x1="330" y1="-10" x2="330" y2="3" stroke="#3F3F46" stroke-width="1"/>
-        <text x="346" y="0" class="mono" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="#E4E4E7">03  IG &amp; YOUTUBE</text>
+          <!-- Feature 2: Hidden Link Unlocked -->
+          <g transform="translate(656, 122)">
+            <rect width="170" height="44" rx="10" fill="#1D1D21" stroke="#FA7E1E" stroke-opacity="0.45" stroke-width="1"/>
+            <circle cx="18" cy="22" r="9.5" fill="#FA7E1E" fill-opacity="0.18"/>
+            <path d="M 15 25 L 21 19 M 16.5 19 H 21 V 23.5" fill="none" stroke="#FB923C" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="34" y="19.5" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">Hidden Link Found</text>
+            <text x="34" y="33.5" class="mono" font-size="9.2" font-weight="600" fill="#FB923C">notion.so/resource ↗</text>
+          </g>
+
+          <!-- Feature 3: Honest Mode -->
+          <g transform="translate(656, 172)">
+            <rect width="170" height="44" rx="10" fill="#1D1D21" stroke="#2F2F35" stroke-width="1"/>
+            <circle cx="18" cy="22" r="9.5" fill="#22C55E" fill-opacity="0.16"/>
+            <path d="M 18 16.5 L 22.5 18.8 V 22.3 C 22.5 24.8 20.5 26.6 18 27.4 C 15.5 26.6 13.5 24.8 13.5 22.3 V 18.8 Z" fill="none" stroke="#4ADE80" stroke-width="1.5" stroke-linejoin="round"/>
+            <text x="34" y="19.5" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">Honest Mode</text>
+            <text x="34" y="33.5" class="sans" font-size="9.5" font-weight="400" fill="#9E9E9E">Zero fake meme guides</text>
+          </g>
+
+          <!-- Feature 4: Direct Reel Video Download -->
+          <g transform="translate(656, 222)">
+            <rect width="170" height="44" rx="10" fill="#1D1D21" stroke="#2F2F35" stroke-width="1"/>
+            <circle cx="18" cy="22" r="9.5" fill="#D62976" fill-opacity="0.2"/>
+            <path d="M 18 17.5 V 24.5 M 15 22 L 18 25 L 21 22" fill="none" stroke="#F472B6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="34" y="19.5" class="sans" font-size="11.5" font-weight="700" fill="#FFFFFF">Reel Video MP4</text>
+            <text x="34" y="33.5" class="sans" font-size="9.5" font-weight="400" fill="#9E9E9E">Save reel · No watermark</text>
+          </g>
+
+          <!-- Authentic Right-Side Vertical Reels Action Rail -->
+          <!-- Heart Icon -->
+          <path d="M 845.5 128 C 845.5 128 838 123.4 838 118.5 C 838 116.1 839.9 114.5 842 114.5 C 843.6 114.5 844.8 115.4 845.5 116.6 C 846.2 115.4 847.4 114.5 849 114.5 C 851.1 114.5 853 116.1 853 118.5 C 853 123.4 845.5 128 845.5 128 Z" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.8"/>
+
+          <!-- Comment Bubble Icon — CLEANLY CROSSED OUT IN RED! -->
+          <g transform="translate(837, 148)">
+            <path d="M 8.5 1 C 4.2 1 1 4 1 7.8 C 1 9.5 1.7 11 2.9 12.1 L 1.8 15.2 L 5.4 14.1 C 6.4 14.4 7.4 14.6 8.5 14.6 C 12.8 14.6 16 11.6 16 7.8 C 16 4 12.8 1 8.5 1 Z" fill="none" stroke="#717171" stroke-width="1.5"/>
+            <line x1="-1" y1="15.5" x2="17.5" y2="-0.5" stroke="#FF0033" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+
+          <!-- Share Icon -->
+          <path d="M 838 186 L 853 186 L 846 199 L 843.5 192.5 Z" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round" stroke-opacity="0.8"/>
+
+          <!-- Bookmark Icon -->
+          <path d="M 840.5 216 H 850.5 V 229 L 845.5 225.2 L 840.5 229 Z" fill="none" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round" stroke-opacity="0.8"/>
+
+          <!-- Bottom Reel Caption & Bypassed Bait Strip -->
+          <line x1="658" y1="280" x2="856" y2="280" stroke="#26262A" stroke-width="1"/>
+          <circle cx="668" cy="298" r="8" fill="#2A2A2D" stroke="url(#igRing)" stroke-width="1.2"/>
+          <text x="682" y="301.5" class="sans" font-size="10.5" font-weight="700" fill="#E5E5E5">@creator</text>
+          <text x="660" y="320" class="sans" font-size="10.5" font-weight="400" fill="#888888">"Comment GUIDE for DM"</text>
+          <line x1="658" y1="316.5" x2="784" y2="316.5" stroke="#FF0033" stroke-width="1.6"/>
+          <text x="854" y="320" text-anchor="end" class="mono" font-size="9" font-weight="700" fill="#4ADE80">SKIPPED</text>
+
+          <!-- Bottom IG Progress Accent Bar -->
+          <rect x="658" y="336" width="198" height="4" rx="2" fill="#2E2E32"/>
+          <rect x="658" y="336" width="198" height="4" rx="2" fill="url(#igRing)"/>
+        </g>
       </g>
+
     </g>
 
-    <!-- ==================== RIGHT COLUMN: REALISTIC BEFORE → AFTER ==================== -->
-    <g id="editorial-diagram">
+    <!-- ==================== BOTTOM FULL-WIDTH YOUTUBE CHAPTER TIMELINE ==================== -->
+    <g id="yt-timeline">
+      <rect x="0" y="395" width="380" height="5" fill="#282828"/>
+      <rect x="384" y="395" width="396" height="5" fill="#282828"/>
+      <rect x="784" y="395" width="416" height="5" fill="#282828"/>
 
-      <!-- TOP CARD: THE NOISE (Comment Bait — Struck Through) -->
-      <g transform="translate(648, 38)" filter="url(#miniShadow)">
-        <rect x="0" y="0" width="484" height="86" rx="12" fill="#141417" stroke="#27272A" stroke-width="1.2"/>
-
-        <!-- Muted Avatar Circle -->
-        <circle cx="28" cy="30" r="13" fill="#1E1E22" stroke="#2E2E34" stroke-width="1"/>
-        <circle cx="28" cy="27" r="4" fill="#71717A"/>
-        <path d="M 21 37 C 21 33.5 24 32 28 32 C 32 32 35 33.5 35 37" fill="#71717A"/>
-
-        <!-- Comment Bait Text -->
-        <text x="52" y="27" class="sans" font-size="11.5" font-weight="700" fill="#A1A1AA">@growth_creator</text>
-        <text x="52" y="45" class="sans" font-size="13.5" font-weight="500" fill="#71717A">"Follow + comment 'GUIDE' and I'll DM the link"</text>
-
-        <!-- Faded Comment History -->
-        <rect x="52" y="56" width="46" height="18" rx="4" fill="#1E1E22"/>
-        <text x="75" y="68.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="600" fill="#71717A">DONE</text>
-
-        <rect x="104" y="56" width="52" height="18" rx="4" fill="#1E1E22"/>
-        <text x="130" y="68.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="600" fill="#71717A">GUIDE</text>
-
-        <rect x="162" y="56" width="58" height="18" rx="4" fill="#1E1E22"/>
-        <text x="191" y="68.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="600" fill="#71717A">LINK??</text>
-
-        <!-- Clean Editorial Strikethrough Line Across Bait -->
-        <line x1="48" y1="41" x2="366" y2="41" stroke="#FF4778" stroke-width="2" stroke-linecap="round" class="slash-line"/>
-
-        <!-- Crisp Right Stamp -->
-        <rect x="394" y="24" width="72" height="24" rx="5" fill="#FF4778" fill-opacity="0.12" stroke="#FF4778" stroke-opacity="0.6" stroke-width="1.2"/>
-        <text x="430" y="39.5" text-anchor="middle" class="mono" font-size="10" font-weight="700" letter-spacing="0.8" fill="#FF6B93">SKIPPED</text>
-      </g>
-
-      <!-- DIRECTIONAL FLOW CONNECTOR -->
-      <g transform="translate(648, 124)">
-        <line x1="242" y1="4" x2="242" y2="34" stroke="#FF4778" stroke-width="1.8" class="flow-arrow"/>
-        <path d="M 237 29 L 242 35 L 247 29" fill="none" stroke="#FF4778" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        <!-- Small Centered Paste URL Pill -->
-        <rect x="150" y="9" width="184" height="20" rx="10" fill="#0C0C0E" stroke="#27272A" stroke-width="1"/>
-        <text x="242" y="22.5" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#A1A1AA">paste reel URL → decode</text>
-      </g>
-
-      <!-- BOTTOM CARD: THE PAYOFF (Decoded Guide + Direct Link + Download) -->
-      <g transform="translate(648, 164)" filter="url(#cardShadow)">
-        <rect x="0" y="0" width="484" height="158" rx="13" fill="#16161A" stroke="#3F3F46" stroke-width="1.3"/>
-
-        <!-- Card Top Meta Strip -->
-        <circle cx="24" cy="25" r="4" fill="#FF4778" class="live-dot"/>
-        <text x="36" y="29" class="mono" font-size="10.5" font-weight="700" letter-spacing="1" fill="#F4F4F5">DECODED RESULT</text>
-        <text x="462" y="29" text-anchor="end" class="mono" font-size="10" font-weight="600" fill="#71717A">NO ACCOUNT NEEDED</text>
-
-        <line x1="20" y1="42" x2="464" y2="42" stroke="#27272A" stroke-width="1.2"/>
-
-        <!-- Decoded Guide Content -->
-        <text x="22" y="64" class="sans" font-size="15.5" font-weight="700" fill="#FAFAFA">Complete Step-by-Step Guide</text>
-
-        <!-- Clean Structured Takeaways -->
-        <text x="22" y="86" class="mono" font-size="10.5" font-weight="700" fill="#FF4778">01</text>
-        <text x="44" y="86" class="sans" font-size="12.5" font-weight="500" fill="#D4D4D8">Tools, prompts &amp; exact workflow reconstructed</text>
-
-        <text x="22" y="106" class="mono" font-size="10.5" font-weight="700" fill="#FF4778">02</text>
-        <text x="44" y="106" class="sans" font-size="12.5" font-weight="500" fill="#D4D4D8">Honest check — never invents guides for memes</text>
-
-        <!-- Bottom Action Strip (Unlocked Link + Download) -->
-        <rect x="14" y="118" width="456" height="30" rx="7" fill="#FF4778" class="link-bar"/>
-        <text x="26" y="137" class="mono" font-size="10" font-weight="700" letter-spacing="0.6" fill="#FF6B93">LINK FOUND</text>
-        <line x1="106" y1="126" x2="106" y2="140" stroke="#FF4778" stroke-opacity="0.35" stroke-width="1.2"/>
-        <text x="118" y="137" class="mono" font-size="11.5" font-weight="700" fill="#FAFAFA">notion.so/creator-guide ↗</text>
-
-        <!-- Tactile Solid Chalk Download Button -->
-        <rect x="386" y="122" width="78" height="22" rx="5" fill="#FAFAFA"/>
-        <text x="425" y="136.5" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#09090B">↓ MP4</text>
-      </g>
-
+      <rect x="0" y="395" width="740" height="5" fill="url(#ytScrub)" class="scrub-fill"/>
+      <circle cx="740" cy="397.5" r="5" fill="#FF0033" class="playhead-dot"/>
     </g>
   </g>
 
-  <!-- Crisp Hairline Outer Frame -->
-  <rect x="0.75" y="0.75" width="1198.5" height="358.5" rx="18" fill="none" stroke="#27272A" stroke-width="1.5"/>
+  <!-- Subtle Hairline Outer Border -->
+  <rect x="0.75" y="0.75" width="1198.5" height="398.5" rx="18" fill="none" stroke="#262626" stroke-width="1.5"/>
 </svg>
