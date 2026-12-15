@@ -26,6 +26,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 from starlette.background import BackgroundTask
 
+import mobile_intelligence
 import yt_downloader
 
 logger = logging.getLogger(__name__)
@@ -37,8 +38,10 @@ _IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 _MEDIA_SUFFIXES = _IMAGE_SUFFIXES | {".mp4"}
 
 _DOWNLOAD_SEMAPHORE = asyncio.Semaphore(4)
+_AI_SEMAPHORE = asyncio.Semaphore(2)
 _INFO_TIMEOUT_S = 35
 _DOWNLOAD_TIMEOUT_S = 180
+_AI_TIMEOUT_S = 180
 
 
 def _http_error(status_code: int, code: str, detail: str, retryable: bool = False) -> HTTPException:
@@ -89,6 +92,14 @@ class InstagramRequest(BaseModel):
 class InstagramDownloadRequest(InstagramRequest):
     format: Literal["original", "zip", "pdf", "audio"] = "original"
     item_index: int | None = Field(default=None, ge=1, le=50)
+
+
+class ResourceDiscoverRequest(InstagramRequest):
+    deep: bool = True
+
+
+class IntelligenceAnalyzeRequest(InstagramRequest):
+    include_resource_discovery: bool = True
 
 
 def _instagram_shortcode(url: str) -> str:
@@ -437,5 +448,44 @@ async def mobile_instagram_download(request: InstagramDownloadRequest):
         raise _http_error(504, "TIMEOUT", "Instagram download timed out. Please try again.", retryable=True) from exc
     except Exception as exc:
         shutil.rmtree(work_dir, ignore_errors=True)
+        status, code, detail, retryable = _safe_instagram_error(exc)
+        raise _http_error(status, code, detail, retryable=retryable) from exc
+
+
+@router.post("/resource/discover")
+async def mobile_resource_discover(request: ResourceDiscoverRequest):
+    """Discover publicly accessible creator resources for an Instagram Reel or post."""
+    try:
+        async with _AI_SEMAPHORE:
+            return await asyncio.wait_for(
+                mobile_intelligence.discover_reel_resources(request.url, deep=request.deep),
+                timeout=_AI_TIMEOUT_S,
+            )
+    except asyncio.TimeoutError as exc:
+        raise _http_error(504, "TIMEOUT", "Resource discovery timed out. Please try again.", retryable=True) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        status, code, detail, retryable = _safe_instagram_error(exc)
+        raise _http_error(status, code, detail, retryable=retryable) from exc
+
+
+@router.post("/intelligence/analyze")
+async def mobile_intelligence_analyze(request: IntelligenceAnalyzeRequest):
+    """Run structured AI Reel Intelligence (transcript, concept, guide, and optional resources)."""
+    try:
+        async with _AI_SEMAPHORE:
+            return await asyncio.wait_for(
+                mobile_intelligence.analyze_reel_intelligence(
+                    request.url,
+                    include_resource_discovery=request.include_resource_discovery,
+                ),
+                timeout=_AI_TIMEOUT_S,
+            )
+    except asyncio.TimeoutError as exc:
+        raise _http_error(504, "TIMEOUT", "Reel analysis timed out. Please try again.", retryable=True) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
         status, code, detail, retryable = _safe_instagram_error(exc)
         raise _http_error(status, code, detail, retryable=retryable) from exc

@@ -210,3 +210,70 @@ def test_mobile_instagram_private_post_returns_403():
         )
     assert r.status_code == 403
     assert r.headers.get("X-Getreel-Error-Code") == "RESTRICTED_MEDIA"
+
+
+def test_mobile_resource_discover_found_and_not_found():
+    fake_cached_found = {
+        "promised_link": {"url": "https://github.com/example/repo", "winner_layer": "caption", "confidence": "high"},
+        "concept_summary": {"topic": "Automated workflow", "what_creator_withholds": "Comment LINK for repo"},
+    }
+    with patch("cache.get_cached_result", return_value=fake_cached_found), patch(
+        "mobile_intelligence._verify_url_reachable", return_value=("verified_reachable", "Example Repo")
+    ):
+        r = client.post(
+            "/api/mobile/resource/discover",
+            json={"url": "https://www.instagram.com/reel/Cfound123/", "deep": False},
+        )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "FOUND"
+    assert len(body["candidates"]) == 1
+    assert body["candidates"][0]["url"] == "https://github.com/example/repo"
+    assert body["candidates"][0]["verification_status"] == "verified_reachable"
+
+    fake_cached_none = {
+        "promised_link": None,
+        "concept_summary": {"topic": "Hidden prompt", "what_creator_withholds": "DM me for prompt"},
+    }
+    with patch("cache.get_cached_result", return_value=fake_cached_none):
+        r2 = client.post(
+            "/api/mobile/resource/discover",
+            json={"url": "https://www.instagram.com/reel/Cnone123/", "deep": False},
+        )
+    assert r2.status_code == 200
+    body2 = r2.json()
+    assert body2["status"] == "NOT_FOUND"
+    assert body2["candidates"] == []
+    assert "Private DM automations cannot be accessed" in body2["failure_reason"]
+
+
+def test_mobile_intelligence_analyze_separates_extracted_and_ai():
+    fake_cached = {
+        "transcript": "Use ffmpeg to extract audio from video.",
+        "concept_summary": {
+            "topic": "Extract audio with ffmpeg",
+            "what_creator_shows": "Running ffmpeg -i input.mp4 output.m4a",
+            "what_creator_withholds": "None",
+            "tools_mentioned": ["ffmpeg"],
+            "key_concepts": ["audio extraction"],
+            "claims": [],
+            "evidence_quality": "high",
+        },
+        "roadmap_markdown": "## What This Reel Is Actually Teaching\nExtract audio.\n\n## What You'll Need\n- ffmpeg\n\n## Step-by-Step Guide\n1. Run ffmpeg.\n\n## Common Mistakes to Avoid\n- Missing codec",
+        "promised_link": None,
+        "content_type": "teaser_tutorial",
+        "blocks": [{"type": "markdown_document", "title": "Roadmap", "body": "..."}],
+    }
+    with patch("cache.get_cached_result", return_value=fake_cached):
+        r = client.post(
+            "/api/mobile/intelligence/analyze",
+            json={"url": "https://www.instagram.com/reel/Cai12345/", "include_resource_discovery": True},
+        )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["extracted_from_reel"]["tools_mentioned"] == ["ffmpeg"]
+    assert body["ai_guide"]["is_ai_supplementary"] is True
+    assert "Supplementary AI guide" in body["ai_guide"]["attribution_note"]
+    assert body["ai_guide"]["steps"] == ["Run ffmpeg."]
+    assert body["resource_discovery"]["status"] == "NOT_FOUND"
+
