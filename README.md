@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/yashmagar01/Getreel/main/docs/assets/header.svg" alt="GetReel — Paste the reel. Skip the follow-and-comment game." width="100%" />
+</p>
+
 # 🎬 GetReel
 
 ### You know that reel. "Follow + comment DONE for the link." Just paste it here instead.

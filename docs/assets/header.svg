@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-labelledby="title desc">
+  <title id="title">GetReel — Paste the reel. Skip the follow-and-comment game.</title>
+  <desc id="desc">Dark theme editorial GitHub repository header for GetReel showing the brand mark, tagline, and a visual transformation from comment-bait reels to decoded guides and unlocked links.</desc>
+
+  <defs>
+    <!-- Crisp Tactile Dark Shadows -->
+    <filter id="cardShadow" x="-6%" y="-8%" width="114%" height="122%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.55"/>
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+
+    <filter id="miniShadow" x="-6%" y="-8%" width="114%" height="122%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+
+    <!-- Subtle Architectural Grid -->
+    <pattern id="archGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#27272A" stroke-width="0.65" stroke-opacity="0.75"/>
+    </pattern>
+
+    <linearGradient id="gridFade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.1"/>
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+    </linearGradient>
+    <mask id="gridMask">
+      <rect width="1200" height="360" fill="url(#gridFade)"/>
+    </mask>
+
+    <clipPath id="canvasClip">
+      <rect x="0" y="0" width="1200" height="360" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Inter, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace; }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    @keyframes flowDown {
+      0% { stroke-dashoffset: 16; }
+      100% { stroke-dashoffset: 0; }
+    }
+    @keyframes slashPulse {
+      0%, 100% { opacity: 0.95; }
+      50% { opacity: 0.55; }
+    }
+    @keyframes linkHighlight {
+      0%, 100% { fill-opacity: 0.12; }
+      50% { fill-opacity: 0.22; }
+    }
+
+    .live-dot { animation: pulseSoft 2.4s ease-in-out infinite; }
+    .flow-arrow { stroke-dasharray: 4 4; animation: flowDown 1.1s linear infinite; }
+    .slash-line { animation: slashPulse 3.4s ease-in-out infinite; }
+    .link-bar { animation: linkHighlight 3.2s ease-in-out infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .live-dot, .flow-arrow, .slash-line, .link-bar { animation: none !important; }
+    }
+  </style>
+
+  <g clip-path="url(#canvasClip)">
+    <!-- Matte Charcoal-Obsidian Background -->
+    <rect width="1200" height="360" fill="#0C0C0E"/>
+
+    <!-- Subtle Architectural Grid on Right Half -->
+    <rect x="520" y="0" width="680" height="360" fill="url(#archGrid)" mask="url(#gridMask)"/>
+
+    <!-- Crisp Vertical Structural Rule -->
+    <line x1="600" y1="36" x2="600" y2="324" stroke="#222226" stroke-width="1"/>
+
+    <!-- Minimal Registration Marks -->
+    <g stroke="#3F3F46" stroke-width="1">
+      <path d="M 28 24 H 38 M 33 19 V 29"/>
+      <path d="M 1162 24 H 1172 M 1167 19 V 29"/>
+      <path d="M 28 336 H 38 M 33 331 V 341"/>
+      <path d="M 1162 336 H 1172 M 1167 331 V 341"/>
+    </g>
+
+    <!-- Top Signature Accent Bar -->
+    <rect x="64" y="0" width="96" height="4" fill="#FF4778"/>
+
+    <!-- ==================== LEFT COLUMN: BRAND & COPY ==================== -->
+    <g id="brand-column">
+      <!-- Minimal Geometric Brand Mark (Film Frame + Play Cut) -->
+      <g transform="translate(64, 54)">
+        <rect x="0" y="0" width="44" height="44" rx="10" fill="#18181B" stroke="#2E2E34" stroke-width="1.2"/>
+        <!-- Sprocket Cutouts -->
+        <rect x="6" y="8" width="4" height="5" rx="1" fill="#F4F4F5" fill-opacity="0.32"/>
+        <rect x="6" y="19.5" width="4" height="5" rx="1" fill="#F4F4F5" fill-opacity="0.32"/>
+        <rect x="6" y="31" width="4" height="5" rx="1" fill="#F4F4F5" fill-opacity="0.32"/>
+        <!-- Sharp Play Triangle in Signature Rose-Red -->
+        <path d="M 17 13.5 L 33.5 22 L 17 30.5 Z" fill="#FF4778"/>
+      </g>
+
+      <!-- Editorial Kicker -->
+      <text x="122" y="72" class="mono" font-size="11" font-weight="600" letter-spacing="1.4" fill="#A1A1AA">REEL DECODER &amp; DOWNLOADER</text>
+      <text x="122" y="90" class="sans" font-size="12.5" font-weight="500" fill="#71717A">No follows · No comments · No waiting</text>
+
+      <!-- Bold Confident Wordmark -->
+      <text x="62" y="176" class="sans" font-size="66" font-weight="800" letter-spacing="-2.6" fill="#F4F4F5">GetReel<tspan fill="#FF4778">.</tspan></text>
+
+      <!-- Clean Human Copy -->
+      <text x="64" y="216" class="sans" font-size="17.5" font-weight="500" fill="#A1A1AA">
+        You know that reel.
+      </text>
+      <text x="64" y="242" class="sans" font-size="17.5" font-weight="600" fill="#F4F4F5">
+        Paste the URL. Get the actual guide, link &amp; video.
+      </text>
+
+      <!-- Crisp Editorial Divider -->
+      <line x1="64" y1="274" x2="536" y2="274" stroke="#222226" stroke-width="1"/>
+
+      <!-- Minimal Typographic Spec Strip -->
+      <g transform="translate(64, 300)">
+        <text x="0" y="0" class="mono" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="#E4E4E7">01  STEP-BY-STEP GUIDE</text>
+        <line x1="176" y1="-10" x2="176" y2="3" stroke="#3F3F46" stroke-width="1"/>
+        <text x="192" y="0" class="mono" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="#E4E4E7">02  HIDDEN LINKS</text>
+        <line x1="330" y1="-10" x2="330" y2="3" stroke="#3F3F46" stroke-width="1"/>
+        <text x="346" y="0" class="mono" font-size="10.5" font-weight="700" letter-spacing="0.8" fill="#E4E4E7">03  IG &amp; YOUTUBE</text>
+      </g>
+    </g>
+
+    <!-- ==================== RIGHT COLUMN: REALISTIC BEFORE → AFTER ==================== -->
+    <g id="editorial-diagram">
+
+      <!-- TOP CARD: THE NOISE (Comment Bait — Struck Through) -->
+      <g transform="translate(648, 38)" filter="url(#miniShadow)">
+        <rect x="0" y="0" width="484" height="86" rx="12" fill="#141417" stroke="#27272A" stroke-width="1.2"/>
+
+        <!-- Muted Avatar Circle -->
+        <circle cx="28" cy="30" r="13" fill="#1E1E22" stroke="#2E2E34" stroke-width="1"/>
+        <circle cx="28" cy="27" r="4" fill="#71717A"/>
+        <path d="M 21 37 C 21 33.5 24 32 28 32 C 32 32 35 33.5 35 37" fill="#71717A"/>
+
+        <!-- Comment Bait Text -->
+        <text x="52" y="27" class="sans" font-size="11.5" font-weight="700" fill="#A1A1AA">@growth_creator</text>
+        <text x="52" y="45" class="sans" font-size="13.5" font-weight="500" fill="#71717A">"Follow + comment 'GUIDE' and I'll DM the link"</text>
+
+        <!-- Faded Comment History -->
+        <rect x="52" y="56" width="46" height="18" rx="4" fill="#1E1E22"/>
+        <text x="75" y="68.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="600" fill="#71717A">DONE</text>
+
+        <rect x="104" y="56" width="52" height="18" rx="4" fill="#1E1E22"/>
+        <text x="130" y="68.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="600" fill="#71717A">GUIDE</text>
+
+        <rect x="162" y="56" width="58" height="18" rx="4" fill="#1E1E22"/>
+        <text x="191" y="68.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="600" fill="#71717A">LINK??</text>
+
+        <!-- Clean Editorial Strikethrough Line Across Bait -->
+        <line x1="48" y1="41" x2="366" y2="41" stroke="#FF4778" stroke-width="2" stroke-linecap="round" class="slash-line"/>
+
+        <!-- Crisp Right Stamp -->
+        <rect x="394" y="24" width="72" height="24" rx="5" fill="#FF4778" fill-opacity="0.12" stroke="#FF4778" stroke-opacity="0.6" stroke-width="1.2"/>
+        <text x="430" y="39.5" text-anchor="middle" class="mono" font-size="10" font-weight="700" letter-spacing="0.8" fill="#FF6B93">SKIPPED</text>
+      </g>
+
+      <!-- DIRECTIONAL FLOW CONNECTOR -->
+      <g transform="translate(648, 124)">
+        <line x1="242" y1="4" x2="242" y2="34" stroke="#FF4778" stroke-width="1.8" class="flow-arrow"/>
+        <path d="M 237 29 L 242 35 L 247 29" fill="none" stroke="#FF4778" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Small Centered Paste URL Pill -->
+        <rect x="150" y="9" width="184" height="20" rx="10" fill="#0C0C0E" stroke="#27272A" stroke-width="1"/>
+        <text x="242" y="22.5" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#A1A1AA">paste reel URL → decode</text>
+      </g>
+
+      <!-- BOTTOM CARD: THE PAYOFF (Decoded Guide + Direct Link + Download) -->
+      <g transform="translate(648, 164)" filter="url(#cardShadow)">
+        <rect x="0" y="0" width="484" height="158" rx="13" fill="#16161A" stroke="#3F3F46" stroke-width="1.3"/>
+
+        <!-- Card Top Meta Strip -->
+        <circle cx="24" cy="25" r="4" fill="#FF4778" class="live-dot"/>
+        <text x="36" y="29" class="mono" font-size="10.5" font-weight="700" letter-spacing="1" fill="#F4F4F5">DECODED RESULT</text>
+        <text x="462" y="29" text-anchor="end" class="mono" font-size="10" font-weight="600" fill="#71717A">NO ACCOUNT NEEDED</text>
+
+        <line x1="20" y1="42" x2="464" y2="42" stroke="#27272A" stroke-width="1.2"/>
+
+        <!-- Decoded Guide Content -->
+        <text x="22" y="64" class="sans" font-size="15.5" font-weight="700" fill="#FAFAFA">Complete Step-by-Step Guide</text>
+
+        <!-- Clean Structured Takeaways -->
+        <text x="22" y="86" class="mono" font-size="10.5" font-weight="700" fill="#FF4778">01</text>
+        <text x="44" y="86" class="sans" font-size="12.5" font-weight="500" fill="#D4D4D8">Tools, prompts &amp; exact workflow reconstructed</text>
+
+        <text x="22" y="106" class="mono" font-size="10.5" font-weight="700" fill="#FF4778">02</text>
+        <text x="44" y="106" class="sans" font-size="12.5" font-weight="500" fill="#D4D4D8">Honest check — never invents guides for memes</text>
+
+        <!-- Bottom Action Strip (Unlocked Link + Download) -->
+        <rect x="14" y="118" width="456" height="30" rx="7" fill="#FF4778" class="link-bar"/>
+        <text x="26" y="137" class="mono" font-size="10" font-weight="700" letter-spacing="0.6" fill="#FF6B93">LINK FOUND</text>
+        <line x1="106" y1="126" x2="106" y2="140" stroke="#FF4778" stroke-opacity="0.35" stroke-width="1.2"/>
+        <text x="118" y="137" class="mono" font-size="11.5" font-weight="700" fill="#FAFAFA">notion.so/creator-guide ↗</text>
+
+        <!-- Tactile Solid Chalk Download Button -->
+        <rect x="386" y="122" width="78" height="22" rx="5" fill="#FAFAFA"/>
+        <text x="425" y="136.5" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#09090B">↓ MP4</text>
+      </g>
+
+    </g>
+  </g>
+
+  <!-- Crisp Hairline Outer Frame -->
+  <rect x="0.75" y="0.75" width="1198.5" height="358.5" rx="18" fill="none" stroke="#27272A" stroke-width="1.5"/>
+</svg>
