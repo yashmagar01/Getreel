@@ -68,7 +68,7 @@ export default function Help() {
           <View className="items-center pt-8">
             <Logo size={80} />
             <Tx weight="xbold" style={{ fontSize: 23 }} className="mt-4">Get<Tx tone="blue" weight="xbold">reel</Tx></Tx>
-            <Tx tone="secondary" style={{ fontSize: 13 }} className="mt-1">Video Download App · Version 1.0</Tx>
+            <Tx tone="secondary" style={{ fontSize: 13 }} className="mt-1">Video Download App · Version 2.0</Tx>
             <Card className="mt-6 w-full p-4"><Tx tone="secondary" style={{ fontSize: 13, lineHeight: 20 }}>A simple place to preview, save and manage your favorite videos. Use only with content you have permission to download.</Tx></Card>
           </View>
         ) : null}
